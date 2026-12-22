@@ -4,6 +4,16 @@ export interface PayableDetail extends PayableListItem {supplierId:string;catego
 export interface ListResponse<T>{data:T[];page:number;pageSize:number;total:number}
 export function currency(value:string|number):string{return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(value));}
 export function statusLabel(code:string):string{return {DRAFT:'Rascunho',OPEN:'Em aberto',IN_APPROVAL:'Em aprovação',APPROVED:'Aprovado',SCHEDULED:'Programado',PARTIALLY_PAID:'Parcialmente pago',PAID:'Pago',OVERDUE:'Atrasado',REJECTED:'Reprovado',CANCELLED:'Cancelado',EFFECTIVE:'Pago',REVERSED:'Estornado'}[code]??code;}
+/** Resumo das parcelas: 'Unica', '12 x R$ 5,00' ou '12 parcelas (de R$ 4,50 a R$ 5,50)' quando os valores diferem. */
+export function installmentsSummary(amounts: number[]): string {
+  if (amounts.length <= 1) return 'Única';
+  const cents = amounts.map((value) => Math.round(Number(value || 0) * 100));
+  const min = Math.min(...cents);
+  const max = Math.max(...cents);
+  return min === max
+    ? `${amounts.length} × ${currency(min / 100)}`
+    : `${amounts.length} parcelas (de ${currency(min / 100)} a ${currency(max / 100)})`;
+}
 export function isTerminalRecurrence(status?:string|null):boolean{return status==='CANCELLED'||status==='FINISHED';}
 
 export function addDays(date: Date, days: number): Date {
