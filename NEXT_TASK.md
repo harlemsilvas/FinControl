@@ -44,7 +44,6 @@ Release `0ace2b65a1b1c680ad0d0ad877a7a3c1e5215627` publicada em produção
 
 - Validar relatórios Pagamentos realizados e Previsto x pago com dados reais.
 - Revisar alertas preexistentes de dependências @fastify/busboy e node-forge.
-- Método `updateAccess` de session-store.ts sem chamadores (candidato a remoção).
 - Manifestação do destinatário e demais documentos FUTURE permanecem como evolução futura.
 
 Preservar .env, backups e dados originais. Não usar down -v, prune ou troca do
