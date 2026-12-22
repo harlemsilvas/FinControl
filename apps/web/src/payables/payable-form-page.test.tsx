@@ -55,6 +55,7 @@ const mocks = vi.hoisted(() => ({
     if (url === '/api/v1/recurrences/rec-1') return Promise.resolve({ data: { id: 'rec-1', companyId: 'company-1', supplierId: 'supplier-1', categoryId: 'category-1', costCenterId: 'cost-center-1', documentTypeId: 'document-type-1', paymentMethodId: 'payment-method-1', paymentTermId: 'payment-term-1', description: 'Aluguel recorrente', baseDocumentNumber: 'ALUGUEL', baseAmount: '2500.00', frequencyCode: 'MONTHLY', startDate: '2026-08-05', endDate: null, maxOccurrences: null, dueDay: 5, isOpenEnded: false, notes: '' } });
     if (url === '/api/v1/recurrences/rec-1/cancellation-preview') return Promise.resolve({ data: { recurrenceId: 'rec-1', titles: [], total: 0 } });
     if (url === '/api/v1/companies') return Promise.resolve({ data: { data: [{ id: 'company-1', legalName: 'HRM Motos Matriz' }], page: 1, pageSize: 100, total: 1 } });
+    if (url === '/api/v1/suppliers/supplier-1') return Promise.resolve({ data: { id: 'supplier-1', legalName: 'Fornecedor Manual' } });
     if (url === '/api/v1/suppliers') return Promise.resolve({ data: { data: [{ id: 'supplier-1', legalName: 'Fornecedor Manual' }], page: 1, pageSize: 100, total: 1 } });
     if (url === '/api/v1/financial-categories') return Promise.resolve({ data: { data: [{ id: 'category-1', name: 'Despesas Fixas' }], page: 1, pageSize: 100, total: 1 } });
     if (url === '/api/v1/document-types') return Promise.resolve({ data: { data: [{ id: 'document-type-boleto', code: 'BOLETO', name: 'Boleto' }], page: 1, pageSize: 100, total: 1 } });
@@ -120,12 +121,16 @@ describe('PayableFormPage new title', () => {
     );
 
     await screen.findByRole('option', { name: 'HRM Motos Matriz' });
-    await screen.findByRole('option', { name: 'Fornecedor Manual' });
     await screen.findByRole('option', { name: 'Despesas Fixas' });
     await screen.findByRole('option', { name: 'Boleto' });
 
     fireEvent.change(screen.getByLabelText(/Empresa/), { target: { value: 'company-1' } });
-    fireEvent.change(screen.getByLabelText(/Fornecedor/), { target: { value: 'supplier-1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /Fornecedor/ }), { target: { value: 'Forn' } });
+    fireEvent.mouseDown(await screen.findByRole('option', { name: /Fornecedor Manual/ }));
+    expect(screen.getByRole('combobox', { name: /Fornecedor/ })).toHaveValue('Fornecedor Manual');
+    const searchCalls = (mocks.get.mock.calls as unknown as Array<[string, { params?: { search?: string; pageSize?: number } }?]>)
+      .filter(([url]) => url === '/api/v1/suppliers');
+    expect(searchCalls.some(([, config]) => config?.params?.search === 'Forn' && config.params.pageSize === 20)).toBe(true);
     fireEvent.change(screen.getByLabelText(/Vencimento/), { target: { value: '2026-08-08' } });
     fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '15000' } });
     fireEvent.change(screen.getByLabelText(/Nº do Documento/), { target: { value: 'DOC-001' } });
