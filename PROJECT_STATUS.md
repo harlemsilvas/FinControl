@@ -9,7 +9,7 @@ Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memóri
   Inclui: `today()` em America/Sao_Paulo (web e API), busca e cadastro rápido de fornecedor e resumo
   "N × valor" das parcelas na Nova Conta a Pagar (PRs #7, #8, #10, #11, #12, #13).
   Pendente: conferir a categoria do primeiro fornecedor criado pelo cadastro rápido.
-  Rollback: `sudo /opt/fincontrol/bin/rollback <release anterior>` (ver `ls -t /opt/fincontrol/releases`).
+  Rollback: `sudo /opt/fincontrol/bin/rollback cf6f5db30ab1` (release anterior, em produção até 22/12).
 - Anteriores: `0ace2b65a1b1` (31/10, deploy `41232755286`), `8c4ac7473f27` (deploy `41227331581`) e
   `478bcb735c41` (deploy `39453420210`, 20/10). Aceite visual da 0ace2b6 (fornecedores e payables) segue pendente.
 - Conector DFe → FinControl **em produção desde 01/11/2026** (PR #3, release `aa3bf7236dbb`); ver seção abaixo.
