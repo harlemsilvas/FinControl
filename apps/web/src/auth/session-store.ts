@@ -11,6 +11,5 @@ export const sessionStore={
   getRefreshToken:():string|null=>current?.refreshToken??sessionStorage.getItem(storageKey),
   set(session:Session):void{current=session;sessionStorage.setItem(storageKey,session.refreshToken);listeners.forEach(listener=>listener());},
   clear():void{current=null;sessionStorage.removeItem(storageKey);listeners.forEach(listener=>listener());},
-  updateAccess(accessToken:string,refreshToken:string):void{if(current)this.set({...current,accessToken,refreshToken});},
   subscribe(listener:Listener):()=>void{listeners.add(listener);return()=>listeners.delete(listener);},
 };
