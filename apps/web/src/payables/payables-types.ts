@@ -22,6 +22,8 @@ export function recurrenceStatusLabel(status?: string | null): string {
   return status === 'FINISHED' ? 'Geração da série concluída' : status === 'CANCELLED' ? 'Série cancelada' : 'Recorrente';
 }
 
-export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+const saoPauloDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function today(now: Date = new Date()): string {
+  return saoPauloDate.format(now);
 }
