@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ApplicationError } from '../../common/errors/application-error.js';
+import { todaySaoPaulo } from '../../common/date/today.js';
 import type { Database, QueryExecutor } from '../../infrastructure/database/database.js';
 
 export type BankMovementType = 'CASH_BALANCE' | 'MARKETPLACE_REPASS' | 'MANUAL_ENTRY' | 'MANUAL_ADJUSTMENT';
@@ -198,7 +199,7 @@ export class TreasuryRepository {
           reversalOfMovementId: target.id,
           movementType: 'REVERSAL',
           direction: target.direction === 'IN' ? 'OUT' : 'IN',
-          movementDate: new Date().toISOString().slice(0, 10),
+          movementDate: todaySaoPaulo(),
           amount: Number(target.amount),
           description: `Estorno: ${reason}`.slice(0, 255),
           referenceNumber: null,

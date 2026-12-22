@@ -1,4 +1,5 @@
 import { ApplicationError } from '../../common/errors/application-error.js';
+import { todaySaoPaulo } from '../../common/date/today.js';
 import type { Database, QueryExecutor } from '../../infrastructure/database/database.js';
 import type { StoredAttachment } from '../../infrastructure/storage/attachment-storage.js';
 
@@ -54,7 +55,7 @@ function addMonths(value: string, months: number, dueDay?: number | null): strin
   return formatDate(target);
 }
 function minDate(...values: (string | null | undefined)[]): string { return values.filter((value): value is string => Boolean(value)).sort()[0]!; }
-function today(): string { return new Date().toISOString().slice(0, 10); }
+function today(): string { return todaySaoPaulo(); }
 function recurrenceDocumentNumber(baseDocumentNumber: string | null, occurrenceDate: string): string {
   const suffix = occurrenceDate.replaceAll('-', '');
   const prefix = (baseDocumentNumber?.trim() || 'REC').slice(0, 80 - suffix.length - 1);
