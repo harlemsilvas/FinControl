@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type ReactElement } fro
 import { Controller, useFieldArray, useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, httpClient } from '../api/http-client';
+import { sessionStore } from '../auth/session-store';
 import { Button } from '../components/ui/button';
 import { Breadcrumb } from '../components/ui/breadcrumb';
 import { Card } from '../components/ui/card';
@@ -254,6 +255,8 @@ export function PayableFormPage(): ReactElement {
   const [feedback, setFeedback] = useState('');
 
   const [selectedSupplierName, setSelectedSupplierName] = useState('');
+  const sessionUser = sessionStore.getSnapshot()?.user;
+  const canCreateSupplier = Boolean(sessionUser?.isMaster || sessionUser?.permissions.includes('MASTER_DATA_MANAGE'));
   const companies = useLookup('/companies');
   const categories = useLookup('/financial-categories');
   const documentTypes = useLookup('/document-types');
@@ -591,7 +594,7 @@ export function PayableFormPage(): ReactElement {
                   name="supplierId"
                   rules={{ required: true }}
                   render={({ field }) => (
-                    <SupplierCombobox value={field.value} onChange={(id) => field.onChange(id)} onLabelChange={setSelectedSupplierName} required invalid={Boolean(errors.supplierId)} className="lg:col-span-2" />
+                    <SupplierCombobox value={field.value} onChange={(id) => field.onChange(id)} onLabelChange={setSelectedSupplierName} required allowCreate={canCreateSupplier} invalid={Boolean(errors.supplierId)} className="lg:col-span-2" />
                   )}
                 />
                 <Field label="Vencimento" required>

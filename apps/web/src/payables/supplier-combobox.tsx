@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { httpClient } from '../api/http-client';
 import type { ListResponse } from './payables-types';
+import { QuickSupplierDialog } from './quick-supplier-dialog';
 
 interface SupplierOption {
   id: string;
@@ -34,16 +35,19 @@ export interface SupplierComboboxProps {
   label?: string;
   required?: boolean;
   invalid?: boolean;
+  /** Permite cadastrar um fornecedor novo a partir do texto digitado (exige MASTER_DATA_MANAGE). */
+  allowCreate?: boolean;
   className?: string;
 }
 
-export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Fornecedor', required = false, invalid = false, className = '' }: SupplierComboboxProps): ReactElement {
+export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Fornecedor', required = false, invalid = false, allowCreate = false, className = '' }: SupplierComboboxProps): ReactElement {
   const listId = useId();
   const inputId = `${listId}-input`;
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [selectedLabel, setSelectedLabel] = useState('');
+  const [creating, setCreating] = useState(false);
   const search = useDebounced(text.trim());
 
   const results = useQuery({
@@ -80,6 +84,8 @@ export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Forn
   // Enquanto o debounce nao dispara, nao mostra a lista da busca anterior (evita escolher o fornecedor errado).
   const pending = text.trim() !== search;
   const options = pending ? [] : results.data ?? [];
+  const canOfferCreate = allowCreate && !pending && !results.isLoading && text.trim().length >= 2;
+  const createIndex = options.length;
 
   function choose(item: SupplierOption): void {
     const name = supplierLabel(item);
@@ -88,6 +94,11 @@ export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Forn
     setOpen(false);
     onChange(item.id);
     onLabelChange?.(name);
+  }
+
+  function startCreate(): void {
+    setOpen(false);
+    setCreating(true);
   }
 
   function onType(next: string): void {
@@ -105,10 +116,13 @@ export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Forn
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setOpen(true);
-      setActive((index) => Math.min(index + 1, Math.max(options.length - 1, 0)));
+      setActive((index) => Math.min(index + 1, canOfferCreate ? createIndex : Math.max(options.length - 1, 0)));
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActive((index) => Math.max(index - 1, 0));
+    } else if (event.key === 'Enter' && open && canOfferCreate && active === createIndex) {
+      event.preventDefault();
+      startCreate();
     } else if (event.key === 'Enter' && open && options[active]) {
       event.preventDefault();
       choose(options[active]);
@@ -150,7 +164,7 @@ export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Forn
       {open && (
         <ul id={listId} role="listbox" aria-label={label} className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
           {(pending || results.isLoading) && <li className="px-3 py-2 text-slate-500">Buscando...</li>}
-          {!pending && !results.isLoading && options.length === 0 && <li className="px-3 py-2 text-slate-500">Nenhum fornecedor encontrado</li>}
+          {!pending && !results.isLoading && options.length === 0 && !canOfferCreate && <li className="px-3 py-2 text-slate-500">Nenhum fornecedor encontrado</li>}
           {options.map((item, index) => (
             <li
               key={item.id}
@@ -165,7 +179,25 @@ export function SupplierCombobox({ value, onChange, onLabelChange, label = 'Forn
               {(item.tradeName || item.documentNumber) && <span className="block text-xs text-slate-500">{[item.tradeName, item.documentNumber].filter(Boolean).join(' · ')}</span>}
             </li>
           ))}
+          {canOfferCreate && (
+            <li
+              role="option"
+              aria-selected={false}
+              onMouseDown={(event) => { event.preventDefault(); startCreate(); }}
+              onMouseEnter={() => setActive(createIndex)}
+              className={`cursor-pointer border-t border-slate-100 px-3 py-2 font-semibold text-teal-700 ${active === createIndex ? 'bg-teal-50' : ''}`}
+            >
+              + Cadastrar “{text.trim()}”
+            </li>
+          )}
         </ul>
+      )}
+      {creating && (
+        <QuickSupplierDialog
+          initialName={text}
+          onClose={() => setCreating(false)}
+          onCreated={(supplier) => { setCreating(false); choose(supplier); }}
+        />
       )}
     </div>
   );
