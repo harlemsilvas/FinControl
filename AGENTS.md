@@ -31,6 +31,21 @@ Antes de qualquer analise ou alteracao, leia integralmente, nesta ordem:
 - Use Docker Engine/Compose no Debian para o PostgreSQL local.
 - Documente decisoes, validacoes e desvios relevantes.
 
+## Integracao com o DFe-SEFAZ Enhanced (conector de NF-e de entrada)
+
+- O conector faz parte deste projeto: `apps/api/src/domains/integrations/` (`dfe-api-client.ts`,
+  `dfe-sync-service.ts`, `dfe-sync-scheduler.ts`, `dfe-sync-schedule.ts`, `nfe-xml-parser.ts`).
+  Documento: `docs/DFE-API-CONNECTOR.md`. Cursor: `integracoes.dfe_sync_cursors` (migration `202610311900`).
+- Fluxo: pull. O FinControl le a API `/api/integracao/v1` do DFe pela rede interna (`DFE_API_BASE_URL`,
+  chave `DFE_API_KEY`) e grava `procNFe` de entrada em `xml_imports` com `import_source='DFE_API'`,
+  status RECEIVED, **sem gerar conta a pagar**. Desligado por padrao (`DFE_SYNC_ENABLED`).
+- A coleta fiscal (SEFAZ, certificados, NSU) pertence ao repositorio `dfe-sefaz-enhanced`. Nao implemente
+  consulta a SEFAZ aqui nem altere o contrato da API do DFe sem alinhar os dois projetos
+  (contrato: `docs/API-INTEGRACAO-NFE.md` naquele repositorio).
+- Preserve: cursor por NSU que nunca retrocede, deduplicacao por chave, espera sem pular nota quando o XML
+  ainda nao esta disponivel, e a ausencia de segredos em logs e `last_error`. Nunca registre a chave da API.
+- Ao alterar o conector, atualize `docs/DFE-API-CONNECTOR.md` e a secao correspondente de `PROJECT_STATUS.md`.
+
 ## Modo de trabalho com IA
 
 - Pense antes de codar.
@@ -63,3 +78,16 @@ Uma tarefa so esta concluida quando:
 - documentacao viva foi atualizada quando houver mudanca de estado;
 - proximos passos ficaram claros em `NEXT_TASK.md`;
 - o usuario consegue retomar o projeto sem perda de contexto.
+
+## Continuidade curta e histórico pesquisável
+
+- Mantenha NEXT_TASK.md e PROJECT_STATUS.md curtos, preferencialmente até 80
+  linhas cada: tarefa ativa, estado atual, validações, bloqueios e próximos passos.
+- AI_CONTEXT.md guarda decisões estruturais permanentes.
+- Mova registros históricos para trechos por assunto em docs/history/, com
+  índice e links. Preserve o conteúdo anterior; não descarte planos vivos,
+  backlog ou documentos FUTURE.
+- Consulte o histórico por grep/rg conforme o assunto; não leia todo o arquivo
+  histórico na retomada. Histórico não substitui o estado atual dos arquivos-raiz.
+- Ao encerrar, atualize os ponteiros e evidências necessários para outro agente
+  continuar sem depender deste chat.
