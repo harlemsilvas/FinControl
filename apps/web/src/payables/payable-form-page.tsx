@@ -12,6 +12,7 @@ import { Card } from '../components/ui/card';
 import { CurrencyInput } from '../components/ui/currency-input';
 import { currency, isTerminalRecurrence, statusLabel, today, type Installment, type ListResponse, type PayableDetail } from './payables-types';
 import { payableTabs } from './payable-form-contract';
+import { SupplierCombobox } from './supplier-combobox';
 import { RecurrenceActionsLauncher } from './recurrence-actions';
 
 interface Lookup {
@@ -252,7 +253,7 @@ export function PayableFormPage(): ReactElement {
   const [saveMode, setSaveMode] = useState<SaveMode>('close');
   const [feedback, setFeedback] = useState('');
 
-  const suppliers = useLookup('/suppliers');
+  const [selectedSupplierName, setSelectedSupplierName] = useState('');
   const companies = useLookup('/companies');
   const categories = useLookup('/financial-categories');
   const documentTypes = useLookup('/document-types');
@@ -324,7 +325,6 @@ export function PayableFormPage(): ReactElement {
   const additional = watch('additionalAmount') || 0;
   const total = useMemo(() => Number(original) - Number(discount) + Number(additional), [original, discount, additional]);
   const companyId = watch('companyId');
-  const supplierId = watch('supplierId');
   const documentTypeId = watch('documentTypeId');
   const baseDueDate = watch('baseDueDate');
   const defaultPaymentMethodId = watch('defaultPaymentMethodId');
@@ -338,7 +338,6 @@ export function PayableFormPage(): ReactElement {
   const boletoDocumentType = useMemo(() => documentTypes.data?.find(item => item.code === 'BOLETO' || optionLabel(item).toUpperCase() === 'BOLETO'), [documentTypes.data]);
   const boletoPaymentMethod = useMemo(() => methods.data?.find(item => item.code === 'BOLETO' || optionLabel(item).toUpperCase() === 'BOLETO'), [methods.data]);
   const selectedCompanyName = optionLabel(companies.data?.find(item => item.id === companyId) ?? { id: '' });
-  const selectedSupplierName = optionLabel(suppliers.data?.find(item => item.id === supplierId) ?? { id: '' });
   const showAdditionalDetails = editing && detail.data?.originCode === 'XML';
 
   useEffect(() => {
@@ -587,7 +586,14 @@ export function PayableFormPage(): ReactElement {
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <Select label="Empresa" required items={companies.data} registration={register('companyId', { required: true })} className="lg:col-span-2" />
-                <Select label="Fornecedor" required items={suppliers.data} registration={register('supplierId', { required: true })} className="lg:col-span-2" />
+                <Controller
+                  control={control}
+                  name="supplierId"
+                  rules={{ required: true }}
+                  render={({ field }) => (
+                    <SupplierCombobox value={field.value} onChange={(id) => field.onChange(id)} onLabelChange={setSelectedSupplierName} required invalid={Boolean(errors.supplierId)} className="lg:col-span-2" />
+                  )}
+                />
                 <Field label="Vencimento" required>
                   <input
                     type="date"
