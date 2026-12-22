@@ -1,13 +1,17 @@
 # FinControl — Status atual
 
-Atualizado em 31/10/2026. Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
+Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
 
 ## Produção
 
-- Release `0ace2b65a1b1c680ad0d0ad877a7a3c1e5215627` (31/10), deploy
-  `41232755286`; anteriores `8c4ac7473f27` (deploy `41227331581`) e
-  `478bcb735c41` (deploy `39453420210`, 20/10).
-- Health e frontend OK; `main` e branch com CI verde. Aceite visual pendente.
+- Release `5e5010f41726f915c314fb911e9a94c8b38b8c6f` (22/12/2026), deploy
+  `51189890925` (workflow Deploy VPS Native); sem migration nova. Health, frontend e `/docs/` = 200.
+  Inclui: `today()` em America/Sao_Paulo (web e API), busca e cadastro rápido de fornecedor e resumo
+  "N × valor" das parcelas na Nova Conta a Pagar (PRs #7, #8, #10, #11, #12, #13).
+  Pendente: conferir a categoria do primeiro fornecedor criado pelo cadastro rápido.
+  Rollback: `sudo /opt/fincontrol/bin/rollback <release anterior>` (ver `ls -t /opt/fincontrol/releases`).
+- Anteriores: `0ace2b65a1b1` (31/10, deploy `41232755286`), `8c4ac7473f27` (deploy `41227331581`) e
+  `478bcb735c41` (deploy `39453420210`, 20/10). Aceite visual da 0ace2b6 (fornecedores e payables) segue pendente.
 - Conector DFe → FinControl **em produção desde 01/11/2026** (PR #3, release `aa3bf7236dbb`); ver seção abaixo.
 
 ## Pacote de 31/10 — publicado
