@@ -32,7 +32,8 @@ Atualizado em 31/10/2026. Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
   duplicatas (já importadas manualmente). Nenhuma conta a pagar gerada automaticamente.
 - Travou no 1º NSU até o DFe aceitar o caminho dos XMLs (`DFE_INTEGRACAO_XML_ROOTS` e caminho relativo a `backend/`):
   era problema de leitura no DFe, não XML ausente. A ressalva (XML que nunca aparece) não se confirmou até agora.
-- Agenda por horário (branch `feature/dfe-sync-agenda-horario`): seg-sex 7h-18h a cada 5 min; fora disso, 30 min.
+- Agenda por horário: seg-sex 7h-18h a cada 5 min; fora disso, 30 min. Confirmada em produção em 22/12/2026
+  (cursores sem `last_error`, 34 notas importadas; detalhes e item não verificado em [NEXT_TASK.md](NEXT_TASK.md)).
 
 ## Ambiente local recuperado
 

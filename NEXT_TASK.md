@@ -1,6 +1,6 @@
 # FinControl — Próxima tarefa
 
-Atualizado em 31/10/2026.
+Atualizado em 22/12/2026 (conector DFe; demais itens de 31/10).
 
 ## Tarefa ativa
 
@@ -27,9 +27,14 @@ Release `0ace2b65a1b1c680ad0d0ad877a7a3c1e5215627` publicada em produção
 - Agenda por horário: `DFE_SYNC_INTERVAL_SECONDS` (5 min) vale seg-sex entre `DFE_SYNC_BUSINESS_START_HOUR` (7) e
   `DFE_SYNC_BUSINESS_END_HOUR` (18), fuso America/Sao_Paulo; fora disso `DFE_SYNC_OFFPEAK_INTERVAL_SECONDS` (30 min).
   Feriados não são tratados. Após o merge, fazer deploy (a API relê o `.env` no restart).
-- **Pendente de checagem (01/11/2026):** confirmar na segunda-feira (02/11), das 7h às 18h, que o log
-  `DFe sync concluido` aparece a cada 5 min (fora do horário, a cada 30 min); só o intervalo de 30 min foi visto (domingo).
-  Também validar se todo `procNFe` acaba com XML no DFe; até agora nenhum NSU ficou sem arquivo.
+- **Checagem de 22/12/2026 (produção, somente leitura):** o log `DFe sync concluido` sai a cada 5 min em dia útil
+  (07:23-08:58 e 14:53-18:03, hora de Brasília) e passa a 30 min depois das 18h; a transição das 7h não foi observada.
+  `dfe_sync_cursors`: 2 empresas, `last_error` vazio, `last_success_at` da última execução, NSU avançando
+  (imported_count 16 + 18 = 34 = `financeiro.xml_imports` com `import_source='DFE_API'`). Sem linhas de aviso/erro de
+  `DFe sync` nas últimas 3000 linhas do log; nenhuma nota nova nas execuções do dia (`imported: 0`).
+  Das 34 notas, 28 estão PROCESSED e 6 (31/10) seguem RECEIVED.
+- **Não verificado:** se todo `procNFe` acaba com XML. Só se prova no banco do DFe (NSU de procNFe sem arquivo);
+  do lado do FinControl não há NSU travado. Verificar lá, ou registrar como risco aceito.
 - Acompanhar: `integracoes.dfe_sync_cursors` (`last_error`). XML ainda indisponível no DFe: o conector aguarda e
   repete (decisão do usuário). Se um NSU travar por dias, definir prazo máximo antes de pular e registrar.
 - Tela de revisão: as notas aparecem na lista de XML importados (status RECEIVED); não há
