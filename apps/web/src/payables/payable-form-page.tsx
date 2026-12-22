@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button';
 import { Breadcrumb } from '../components/ui/breadcrumb';
 import { Card } from '../components/ui/card';
 import { CurrencyInput } from '../components/ui/currency-input';
-import { currency, isTerminalRecurrence, statusLabel, today, type Installment, type ListResponse, type PayableDetail } from './payables-types';
+import { currency, installmentsSummary, isTerminalRecurrence, statusLabel, today, type Installment, type ListResponse, type PayableDetail } from './payables-types';
 import { payableTabs } from './payable-form-contract';
 import { RecurrenceActionsLauncher } from './recurrence-actions';
 
@@ -716,7 +716,7 @@ export function PayableFormPage(): ReactElement {
               </div>
               <SummaryItem label="Vencimento" value={formatDatePtBr(baseDueDate)} />
               <SummaryItem label="Valor" value={currency(displayedTotal)} />
-              <SummaryItem label="Parcelas" value={installmentValues.length === 1 ? 'Única' : `${installmentValues.length} parcelas`} />
+              <SummaryItem label="Parcelas" value={installmentsSummary(installmentValues.map((item) => Number(item.amount || 0)))} />
               <SummaryItem label="Total das parcelas" value={currency(installmentTotal)} />
               <Link to="/agenda" className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-center text-sm font-bold text-teal-800 hover:bg-teal-100">
                 Ver Agenda Financeira
