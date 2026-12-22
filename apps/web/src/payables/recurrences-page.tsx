@@ -6,7 +6,7 @@ import { Breadcrumb } from '../components/ui/breadcrumb';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { MAX_ISO_DATE, MIN_ISO_DATE, coerceIsoDateInput, isFourDigitIsoDate } from './date-input-utils';
-import { currency, datePtBr, type ListResponse } from './payables-types';
+import { currency, datePtBr, today, type ListResponse } from './payables-types';
 
 type FrequencyCode = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'ANNUAL';
 type RecurrenceStatus = 'ACTIVE' | 'SUSPENDED' | 'CANCELLED' | 'FINISHED';
@@ -89,10 +89,10 @@ const emptyForm: RecurrenceFormState = {
   baseDocumentNumber: '',
   baseAmount: '',
   frequencyCode: 'MONTHLY',
-  startDate: new Date().toISOString().slice(0, 10),
+  startDate: today(),
   endDate: '',
   maxOccurrences: '',
-  dueDay: String(new Date().getDate()),
+  dueDay: String(Number(today().slice(8, 10))),
   isOpenEnded: false,
   notes: '',
 };
