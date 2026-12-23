@@ -4,12 +4,15 @@ Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memóri
 
 ## Produção
 
-- Release `5e5010f41726f915c314fb911e9a94c8b38b8c6f` (22/12/2026), deploy
-  `51189890925` (workflow Deploy VPS Native); sem migration nova. Health, frontend e `/docs/` = 200.
-  Inclui: `today()` em America/Sao_Paulo (web e API), busca e cadastro rápido de fornecedor e resumo
-  "N × valor" das parcelas na Nova Conta a Pagar (PRs #7, #8, #10, #11, #12, #13).
+- Release `c1f5ef67ebaf271d62f7d8cc08a6d905402f6ff7` (22/12/2026), deploy
+  `51213648524` (workflow Deploy VPS Native); sem migration nova.
+  Inclui: estorno de baixa herda a data da baixa original, evitando "Saldo insuficiente" ao refazer
+  a baixa na data original (PR #15). Vale só para novos estornos; os 4 antigos não foram alterados.
+  Rollback: `sudo /opt/fincontrol/bin/rollback 5e5010f41726` (release anterior).
   Pendente: conferir a categoria do primeiro fornecedor criado pelo cadastro rápido.
-  Rollback: `sudo /opt/fincontrol/bin/rollback cf6f5db30ab1` (release anterior, em produção até 22/12).
+- Release anterior `5e5010f41726f915c314fb911e9a94c8b38b8c6f` (22/12/2026), deploy `51189890925`:
+  `today()` em America/Sao_Paulo (web e API), busca e cadastro rápido de fornecedor e resumo
+  "N × valor" das parcelas na Nova Conta a Pagar (PRs #7, #8, #10, #11, #12, #13). Rollback desta: `cf6f5db30ab1`.
 - Anteriores: `0ace2b65a1b1` (31/10, deploy `41232755286`), `8c4ac7473f27` (deploy `41227331581`) e
   `478bcb735c41` (deploy `39453420210`, 20/10). Aceite visual da 0ace2b6 (fornecedores e payables) segue pendente.
 - Conector DFe → FinControl **em produção desde 01/11/2026** (PR #3, release `aa3bf7236dbb`); ver seção abaixo.
