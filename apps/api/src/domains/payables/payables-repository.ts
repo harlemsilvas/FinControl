@@ -1211,9 +1211,10 @@ export class PayablesRepository {
     for(const movement of movements.rows){
       const existing=await tx.query(`SELECT 1 FROM tesouraria.bank_account_movements WHERE reversal_of_movement_id=$1 LIMIT 1`,[movement.id]);
       if(existing.rowCount) throw new ApplicationError({code:'BANK_MOVEMENT_ALREADY_REVERSED',message:'Bank account movement was already reversed',statusCode:409});
+      // O estorno herda a data da baixa original: pagamento e estorno se anulam em qualquer data de consulta de saldo.
       const reversal=await tx.query(`INSERT INTO tesouraria.bank_account_movements (
           bank_account_id,company_id,cost_center_id,related_payment_id,reversal_of_movement_id,movement_type,direction,movement_date,amount,description,reference_number,notes,is_system_generated,created_by
-        ) VALUES ($1,$2,$3,$4,$5,'REVERSAL',$6,CURRENT_DATE,$7,$8,$9,$10,true,$11) RETURNING *`,
+        ) VALUES ($1,$2,$3,$4,$5,'REVERSAL',$6,(SELECT movement_date FROM tesouraria.bank_account_movements WHERE id=$5),$7,$8,$9,$10,true,$11) RETURNING *`,
       [movement.bank_account_id,movement.company_id,movement.cost_center_id,paymentId,movement.id,movement.direction==='IN'?'OUT':'IN',Number(movement.amount),`Estorno pagamento: ${reason}`.slice(0,255),movement.reference_number,reason,userId]);
       const entity=api(reversal.rows[0]!);
       await tx.query(`INSERT INTO administracao.audit_events(domain_code,entity_name,entity_id,action_code,previous_data,new_data,user_id,source_code)
