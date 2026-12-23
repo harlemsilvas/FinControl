@@ -332,6 +332,8 @@ describe('PayablesRepository business safeguards',()=>{
     expect(query.mock.calls[4]?.[1]).toEqual(['installment-id']);
     expect(query.mock.calls[5]?.[0]).toContain('financeiro.recalculate_title_status');
     expect(query.mock.calls[5]?.[1]).toEqual(['title-id']);
+    expect(query.mock.calls[8]?.[0]).toContain('SELECT movement_date FROM tesouraria.bank_account_movements WHERE id=$5');
+    expect(query.mock.calls[8]?.[0]).not.toContain('CURRENT_DATE');
     expect(reversalValues?.[5]).toBe('IN');
     expect(reversalValues?.[6]).toBe(150);
   });
