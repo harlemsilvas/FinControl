@@ -120,7 +120,7 @@ describe('AgendaPage', () => {
     expect(await screen.findByTitle(/HRM Motos - Fornecedor Agenda/)).toHaveAttribute('href', '/payments?installmentId=agenda-1');
   });
 
-  it('opens a side panel with all accounts hidden behind the day overflow button', async () => {
+  it('shows every account of the day in the grid, without overflow button or side panel', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     render(
@@ -131,11 +131,8 @@ describe('AgendaPage', () => {
       </QueryClientProvider>,
     );
 
+    expect(await screen.findByTitle(/HRM Motos - Fornecedor Quatro/)).toHaveAttribute('href', '/payments?installmentId=agenda-4');
+    expect(screen.queryByRole('button', { name: /^\+\d+ conta/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Contas do dia' })).not.toBeInTheDocument();
-
-    fireEvent.click(await screen.findByRole('button', { name: '+1 conta' }));
-
-    expect(screen.getByRole('heading', { name: 'Contas do dia' })).toBeInTheDocument();
-    expect(screen.getAllByTitle(/HRM Motos - Fornecedor Quatro/)[0]).toHaveAttribute('href', '/payments?installmentId=agenda-4');
   });
 });

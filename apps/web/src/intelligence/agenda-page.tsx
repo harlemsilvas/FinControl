@@ -77,10 +77,6 @@ function periodTitle(view: View, reference: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function fullDate(value: string): string {
-  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(`${value}T00:00:00Z`));
-}
-
 function amountOf(items: AgendaItem[], highlight: AgendaItem['highlight']): string {
   return items.reduce((total, item) => total + (item.highlight === highlight ? Number(item.openBalance) : 0), 0).toFixed(2);
 }
@@ -148,7 +144,6 @@ function CalendarItem({ item }: { item: AgendaItem }): ReactElement {
 export function AgendaPage(): ReactElement {
   const [view, setView] = useState<View>('month');
   const [reference, setReference] = useState(iso(new Date()));
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [companyId, setCompany] = useState('');
   const [supplierId, setSupplier] = useState('');
   const [categoryId, setCategory] = useState('');
@@ -178,7 +173,6 @@ export function AgendaPage(): ReactElement {
 
   const items = useMemo(() => query.data?.data ?? [], [query.data?.data]);
   const grouped = useMemo(() => groupByDueDate(items), [items]);
-  const selectedDayItems = selectedDay ? grouped.get(selectedDay) ?? [] : [];
   const overdueCount = items.filter((item) => item.highlight === 'OVERDUE').length;
   const todayCount = items.filter((item) => item.highlight === 'TODAY').length;
   const upcomingCount = items.filter((item) => item.highlight === 'UPCOMING').length;
@@ -249,7 +243,7 @@ export function AgendaPage(): ReactElement {
         {query.isError ? (
           <p role="alert" className="p-12 text-center font-semibold text-red-700">Nao foi possivel carregar a agenda.</p>
         ) : (
-          <div className={selectedDay ? 'grid lg:grid-cols-[minmax(0,1fr)_360px]' : 'block'}>
+          <div className="block">
             <div className="overflow-x-auto">
               <div className={view === 'day' ? 'min-w-[360px]' : 'min-w-[980px]'}>
               {view !== 'day' && (
@@ -260,8 +254,6 @@ export function AgendaPage(): ReactElement {
               <div className={view === 'day' ? 'grid grid-cols-1' : 'grid grid-cols-7'}>
                 {days.map((day) => {
                   const dayItems = grouped.get(day.key) ?? [];
-                  const visibleItems = dayItems.slice(0, 3);
-                  const hiddenCount = dayItems.length - visibleItems.length;
 
                   return (
                     <article key={day.key} className={`min-h-32 min-w-0 overflow-hidden border-b border-r border-slate-200 p-2 ${day.isCurrentMonth ? 'bg-white' : 'bg-slate-50 text-slate-400'} ${day.isToday ? 'ring-2 ring-inset ring-blue-500' : ''}`}>
@@ -270,12 +262,7 @@ export function AgendaPage(): ReactElement {
                       </div>
                       <div className="grid min-w-0 gap-1.5">
                         {isCalendarLoading && day.key === days[0]?.key ? <p className="p-2 text-xs text-slate-500">Carregando...</p> : null}
-                        {visibleItems.map((item) => <CalendarItem key={item.id} item={item} />)}
-                        {hiddenCount > 0 && (
-                          <button type="button" onClick={() => setSelectedDay(day.key)} className="rounded-lg px-2 py-1 text-left text-xs font-bold text-blue-700 transition hover:bg-blue-50">
-                            +{hiddenCount} conta{hiddenCount === 1 ? '' : 's'}
-                          </button>
-                        )}
+                        {dayItems.map((item) => <CalendarItem key={item.id} item={item} />)}
                       </div>
                     </article>
                   );
@@ -284,24 +271,6 @@ export function AgendaPage(): ReactElement {
             </div>
             </div>
 
-            {selectedDay ? (
-              <aside className="border-t border-slate-200 bg-slate-50/70 p-4 lg:border-l lg:border-t-0">
-                <div className="grid gap-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-lg font-black text-slate-950">Contas do dia</h3>
-                      <p className="mt-1 text-sm text-slate-500">{fullDate(selectedDay)}</p>
-                    </div>
-                    <button type="button" onClick={() => setSelectedDay(null)} className="rounded-lg px-2 py-1 text-sm font-bold text-slate-500 transition hover:bg-white hover:text-slate-800" aria-label="Fechar contas do dia">
-                      ×
-                    </button>
-                  </div>
-                  <div className="grid max-h-[560px] gap-2 overflow-y-auto pr-1">
-                    {selectedDayItems.map((item) => <CalendarItem key={item.id} item={item} />)}
-                  </div>
-                </div>
-              </aside>
-            ) : null}
           </div>
         )}
       </section>
