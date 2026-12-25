@@ -59,12 +59,18 @@ const environmentSchema = z.object({
   DFE_SYNC_BUSINESS_START_HOUR: z.coerce.number().int().min(0).max(23).default(7),
   DFE_SYNC_BUSINESS_END_HOUR: z.coerce.number().int().min(1).max(24).default(18),
   DFE_SYNC_PAGE_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+  NOTIFICATIONS_ENABLED: envBoolean,
+  NOTIFICATIONS_DAILY_TIME: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('07:30'),
+  NOTIFICATIONS_DAILY_WINDOW_HOURS: z.coerce.number().int().min(1).max(12).default(4),
   DFE_API_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
 }).superRefine((environment, context) => {
   if (environment.DFE_SYNC_ENABLED) {
     for (const key of ['DFE_API_BASE_URL', 'DFE_API_KEY', 'DFE_SYNC_USER_ID'] as const) {
       if (!environment[key]) context.addIssue({ code: 'custom', path: [key], message: 'Required when DFE_SYNC_ENABLED is true' });
     }
+  }
+  if (environment.NOTIFICATIONS_ENABLED && !environment.SMTP_ENABLED) {
+    context.addIssue({ code: 'custom', path: ['SMTP_ENABLED'], message: 'Required when NOTIFICATIONS_ENABLED is true' });
   }
   if (!environment.SMTP_ENABLED) return;
   if (!environment.SMTP_HOST) {

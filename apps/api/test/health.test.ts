@@ -41,6 +41,9 @@ const environment: Environment = {
   DFE_SYNC_BUSINESS_END_HOUR: 18,
   DFE_SYNC_PAGE_SIZE: 100,
   DFE_API_TIMEOUT_MS: 15_000,
+  NOTIFICATIONS_ENABLED: false,
+  NOTIFICATIONS_DAILY_TIME: '07:30',
+  NOTIFICATIONS_DAILY_WINDOW_HOURS: 4,
 };
 
 const apps: ReturnType<typeof buildApp>[] = [];

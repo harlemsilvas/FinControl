@@ -27,6 +27,10 @@ import { digitalCertificateRoutes } from '../../domains/integrations/digital-cer
 import { ImportedInvoicesService } from '../../domains/intelligence/imported-invoices-service.js';
 import { importedInvoicesRoutes } from '../../domains/intelligence/imported-invoices-routes.js';
 import { registerDfeSync } from '../../domains/integrations/dfe-sync-scheduler.js';
+import { RecipientsRepository } from '../../domains/notifications/recipients-repository.js';
+import { NotificationService } from '../../domains/notifications/notification-service.js';
+import { notificationRoutes } from '../../domains/notifications/notification-routes.js';
+import { registerNotifications } from '../../domains/notifications/notification-scheduler.js';
 import { registerOpenApi } from './openapi.js';
 
 export interface BuildAppOptions {
@@ -94,6 +98,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
   const payablesRepository = new PayablesRepository(options.database);
   registerDfeSync(app, options.database, payablesRepository, options.environment);
+  const notificationService = new NotificationService(options.database, createEmailSender(options.environment), app.log);
+  registerNotifications(app, notificationService, options.environment);
+  void app.register(notificationRoutes, {
+    prefix: '/api/v1', authRepository, tokenService,
+    recipients: new RecipientsRepository(options.database), service: notificationService,
+  });
   void app.register(payablesRoutes, {
     prefix: '/api/v1', authRepository, tokenService,
     repository: payablesRepository,
