@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Remove releases antigas da API (APP_ROOT/releases) e do frontend (WEB_ROOT/releases), de forma ALINHADA:
+# o rollback exige as duas pastas, entao o conjunto mantido e o mesmo nas duas.
+#
+# Mantem: as RELEASES_TO_KEEP mais recentes (padrao 6) + a release de "current" (API e web) + as listadas em
+# PROTECT_RELEASES (o deploy passa a release anterior, alvo de rollback). So toca em pastas com nome de SHA
+# (7 a 40 hex), ignora links simbolicos e nao faz nada se "current" nao apontar para dentro de releases/.
+# Nao mexe em banco, .env, backups, uploads nem armazenamento.
+#
+# Uso:   prune-releases [--dry-run]        (como root, via sudo; o deploy chama no fim, sem falhar o deploy)
+# Env:   RELEASES_TO_KEEP (minimo 3), PROTECT_RELEASES="sha1 sha2", APP_ROOT, WEB_ROOT
+set -euo pipefail
+
+APP_ROOT="${APP_ROOT:-/opt/fincontrol}"
+WEB_ROOT="${WEB_ROOT:-/var/www/hrmmotos.com.br/fincontrol}"
+KEEP="${RELEASES_TO_KEEP:-6}"
+PROTECT="${PROTECT_RELEASES:-}"
+DRY_RUN=0
+[[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1
+
+if [[ ! "$KEEP" =~ ^[0-9]+$ ]] || (( KEEP < 3 )); then
+  echo "prune-releases: RELEASES_TO_KEEP deve ser um numero >= 3 (recebido: $KEEP)" >&2
+  exit 2
+fi
+
+api_rel="$APP_ROOT/releases"
+web_rel="$WEB_ROOT/releases"
+name_ok() { [[ "$1" =~ ^[0-9a-f]{7,40}$ ]]; }
+
+current_api="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
+if [[ -z "$current_api" || "$current_api" != "$api_rel/"* ]]; then
+  echo "prune-releases: 'current' nao aponta para dentro de $api_rel; nada removido."
+  exit 0
+fi
+
+declare -A keep=()
+mark_keep() { name_ok "$1" && keep["$1"]=1 || true; }
+
+mark_keep "$(basename "$current_api")"
+current_web="$(readlink -f "$WEB_ROOT/current" 2>/dev/null || true)"
+[[ -n "$current_web" && "$current_web" == "$web_rel/"* ]] && mark_keep "$(basename "$current_web")"
+for name in $PROTECT; do mark_keep "$name"; done
+
+# as RELEASES_TO_KEEP mais recentes da API (pela data da pasta)
+n=0
+while IFS= read -r name; do
+  name_ok "$name" || continue
+  [[ -d "$api_rel/$name" && ! -L "$api_rel/$name" ]] || continue
+  n=$((n + 1))
+  (( n <= KEEP )) && keep["$name"]=1
+done < <(ls -1t "$api_rel" 2>/dev/null)
+
+removed=0
+remove_dir() {   # $1 = base, $2 = nome
+  local dir="$1/$2"
+  name_ok "$2" && [[ "$dir" == "$1/"* && -d "$dir" && ! -L "$dir" ]] || return 0
+  [[ -n "${keep[$2]:-}" ]] && return 0
+  if (( DRY_RUN )); then echo "[simulacao] removeria $dir"
+  else rm -rf -- "$dir" && echo "removida: $dir"; fi
+  removed=$((removed + 1))
+}
+
+for base in "$api_rel" "$web_rel"; do
+  [[ -d "$base" ]] || continue
+  while IFS= read -r name; do remove_dir "$base" "$name"; done < <(ls -1 "$base" 2>/dev/null)
+done
+
+echo "prune-releases: mantidas ${#keep[@]} (as ${KEEP} mais recentes + current + protegidas); removidas $removed pasta(s)$( (( DRY_RUN )) && echo ' [simulacao]')."
