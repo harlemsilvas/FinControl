@@ -1,10 +1,16 @@
 # FinControl — Status atual
 
-Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
+Atualizado em 25/12/2026 (seção Produção; demais seções de 31/10). Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
 
 ## Produção
 
-- Release `33fb28b67c6d3f1ddb69a809a33622f5d03a9ba2` (25/12/2026), versão **0.5.0**, deploy
+- Release `fb5d235c51c8` (25/12/2026), versão **0.5.1**, deploy `51811218862` (workflow Deploy VPS Native);
+  sem migration nova. Retenção automática de releases no deploy (`deploy/vps/bin/prune-releases`, PR #30): ao fim
+  de um deploy bem-sucedido remove releases antigas da API e do site, mantendo as 6 mais recentes, a atual e a
+  anterior; falha na poda não derruba o deploy. Este deploy ainda rodou o script antigo; a primeira poda ocorre
+  no deploy seguinte. Scripts de análise/limpeza da VPS em `manutencao/` (PR #29). Limpeza manual de releases
+  levou o disco de 86% para 66%. Rollback: `sudo /opt/fincontrol/bin/rollback 33fb28b67c6d` (release anterior).
+- Release anterior `33fb28b67c6d3f1ddb69a809a33622f5d03a9ba2` (25/12/2026), versão **0.5.0**, deploy
   `51804862695` (workflow Deploy VPS Native); sem migration nova nesta release. Tela "Avisos de vencimento"
   (Configurações, permissão `NOTIFICATION_MANAGE`) e assunto do e-mail citando as vencidas (PR #27).
   Rollback: `sudo /opt/fincontrol/bin/rollback 8bfbce2f729f` (release anterior).
