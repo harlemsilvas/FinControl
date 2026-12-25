@@ -4,7 +4,14 @@ Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memóri
 
 ## Produção
 
-- Release `c1f5ef67ebaf271d62f7d8cc08a6d905402f6ff7` (22/12/2026), deploy
+- Release `9543332c1ca0ec1a25fef1535f7a2ce329ce1e74` (25/12/2026), versão **0.4.0**, deploy
+  `51794151865` (workflow Deploy VPS Native); sem migration nova. Primeira release com versão atualizada e tela
+  Histórico de atualizações (`/changelog`, PR #21). Inclui Agenda com todas as contas (#17), `npm audit fix` (#18),
+  `fast-xml-parser` 5.12.2 (#19) e `unzipper` 0.12.5 (#20).
+  Rollback: `sudo /opt/fincontrol/bin/rollback 256fefe07a23` (release anterior).
+  Pendente: importar uma NF-e real e baixar uma exportação Excel em produção.
+- Release anterior `256fefe07a23` (25/12, v0.3.1), `b51ec4dff361` (25/12, v0.3.0). Histórico completo por versão: `apps/web/src/changelog/CHANGELOG.md`.
+- Release anterior `c1f5ef67ebaf271d62f7d8cc08a6d905402f6ff7` (22/12/2026), deploy
   `51213648524` (workflow Deploy VPS Native); sem migration nova.
   Inclui: estorno de baixa herda a data da baixa original, evitando "Saldo insuficiente" ao refazer
   a baixa na data original (PR #15). Vale só para novos estornos; os 4 antigos não foram alterados.
