@@ -23,6 +23,7 @@ import { PayablesForecastPage } from '../reports/payables-forecast-page';
 import { PaymentsReportPage } from '../reports/payments-report-page';
 import { PlannedVsPaidPage } from '../reports/planned-vs-paid-page';
 import { ImportedInvoicesPage } from '../reports/imported-invoices-page';
+import { ChangelogPage } from '../changelog/changelog-page';
 import { DigitalCertificatesPage } from '../integrations/digital-certificates-page';
 
 export const router = createBrowserRouter(
@@ -39,6 +40,7 @@ export const router = createBrowserRouter(
             { index: true, element: <Navigate to="/dashboard" replace /> },
             { path: 'dashboard', element: <DashboardPage /> },
             { path: 'agenda', element: <AgendaPage /> },
+            { path: 'changelog', element: <ChangelogPage /> },
             { path: 'payables', element: <PayablesListPage /> },
             { path: 'payments', element: <PaymentsPage /> },
             { path: 'xml-imports', element: <XmlImportsListPage /> },
