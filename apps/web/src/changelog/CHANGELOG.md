@@ -6,6 +6,7 @@ A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `app
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
 ## [0.4.0] — 2026-12-25
+Release: `9543332c1ca0`
 
 ### Adicionado
 - Tela "Histórico de atualizações", acessível pela versão no rodapé do menu.
