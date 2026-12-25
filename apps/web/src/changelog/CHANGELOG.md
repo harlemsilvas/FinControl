@@ -6,6 +6,7 @@ A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `app
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
 ## [0.4.1] — 2026-12-25
+Release: `cb3ecb894d51`
 
 ### Corrigido
 - Cadastro de fornecedor: o campo Logradouro deixa de aparecer como obrigatório (nunca foi exigido ao salvar).
