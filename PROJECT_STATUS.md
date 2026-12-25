@@ -4,7 +4,11 @@ Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memóri
 
 ## Produção
 
-- Release `9543332c1ca0ec1a25fef1535f7a2ce329ce1e74` (25/12/2026), versão **0.4.0**, deploy
+- Release `cb3ecb894d5142c2c149e83612211ff6b15aef8c` (25/12/2026), versão **0.4.1**, deploy
+  `51797289087` (workflow Deploy VPS Native); sem migration nova. Fornecedor: Logradouro deixa de aparecer como
+  obrigatório (PR #24). Cadastro rápido de fornecedor validado em produção: categoria "Fornecedor" e status "Ativo" por padrão.
+  Rollback: `sudo /opt/fincontrol/bin/rollback 9543332c1ca0` (release anterior).
+- Release anterior `9543332c1ca0ec1a25fef1535f7a2ce329ce1e74` (25/12/2026), versão **0.4.0**, deploy
   `51794151865` (workflow Deploy VPS Native); sem migration nova. Primeira release com versão atualizada e tela
   Histórico de atualizações (`/changelog`, PR #21). Inclui Agenda com todas as contas (#17), `npm audit fix` (#18),
   `fast-xml-parser` 5.12.2 (#19) e `unzipper` 0.12.5 (#20).
@@ -17,7 +21,6 @@ Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memóri
   Inclui: estorno de baixa herda a data da baixa original, evitando "Saldo insuficiente" ao refazer
   a baixa na data original (PR #15). Vale só para novos estornos; os 4 antigos não foram alterados.
   Rollback: `sudo /opt/fincontrol/bin/rollback 5e5010f41726` (release anterior).
-  Pendente: conferir a categoria do primeiro fornecedor criado pelo cadastro rápido.
 - Release anterior `5e5010f41726f915c314fb911e9a94c8b38b8c6f` (22/12/2026), deploy `51189890925`:
   `today()` em America/Sao_Paulo (web e API), busca e cadastro rápido de fornecedor e resumo
   "N × valor" das parcelas na Nova Conta a Pagar (PRs #7, #8, #10, #11, #12, #13). Rollback desta: `cf6f5db30ab1`.
