@@ -6,7 +6,7 @@ A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `app
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
 ## [0.5.1] — 2026-12-25
-Release: _(preencher após o deploy)_
+Release: `fb5d235c51c8`
 
 ### Alterado
 - Deploy: ao terminar com sucesso, a VPS remove automaticamente releases antigas (API e site), mantendo as 6 mais recentes, a atual e a anterior para rollback. Evita que o disco encha a cada deploy. Não altera funcionalidades do sistema.
