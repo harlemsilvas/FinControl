@@ -4,7 +4,18 @@ Atualizado em 22/12/2026 (seção Produção; demais seções de 31/10). Memóri
 
 ## Produção
 
-- Release `cb3ecb894d5142c2c149e83612211ff6b15aef8c` (25/12/2026), versão **0.4.1**, deploy
+- Release `33fb28b67c6d3f1ddb69a809a33622f5d03a9ba2` (25/12/2026), versão **0.5.0**, deploy
+  `51804862695` (workflow Deploy VPS Native); sem migration nova nesta release. Tela "Avisos de vencimento"
+  (Configurações, permissão `NOTIFICATION_MANAGE`) e assunto do e-mail citando as vencidas (PR #27).
+  Rollback: `sudo /opt/fincontrol/bin/rollback 8bfbce2f729f` (release anterior).
+  Avisos de vencimento por e-mail (backend, PR #26): release intermediária `8bfbce2f729f` (deploy `51801177257`,
+  ainda exibia v0.4.1) aplicou a migration `202612251800_integracoes_create_notifications.sql`. Agendador seg-sex
+  a partir de 07:30 (janela de 4h), um envio por destinatário/dia; **desligado por padrão**: depende de
+  `NOTIFICATIONS_ENABLED=true` no `.env` da VPS (script `docs/habilitar-avisos-vps.sh`, roteiro em
+  `docs/VALIDACAO-AVISOS-VENCIMENTO-VPS.md`). SMTP validado com envio real de teste (e-mail recebido).
+  Pendente: cadastrar os destinatários reais, ligar `NOTIFICATIONS_ENABLED` e conferir o primeiro aviso agendado.
+  Próximas fases: resumo semanal de segunda e canal WhatsApp (whatsapp-saas, API oficial Meta; exige template aprovado).
+- Release anterior `cb3ecb894d5142c2c149e83612211ff6b15aef8c` (25/12/2026), versão **0.4.1**, deploy
   `51797289087` (workflow Deploy VPS Native); sem migration nova. Fornecedor: Logradouro deixa de aparecer como
   obrigatório (PR #24). Cadastro rápido de fornecedor validado em produção: categoria "Fornecedor" e status "Ativo" por padrão.
   Rollback: `sudo /opt/fincontrol/bin/rollback 9543332c1ca0` (release anterior).

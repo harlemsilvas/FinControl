@@ -6,6 +6,7 @@ A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `app
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
 ## [0.5.0] — 2026-12-25
+Release: `33fb28b67c6d`
 
 ### Adicionado
 - Avisos de vencimento por e-mail: toda manhã útil (a partir das 07:30) os destinatários recebem os vencimentos do dia e o resumo das contas vencidas em aberto; na sexta o aviso inclui sábado e domingo.
