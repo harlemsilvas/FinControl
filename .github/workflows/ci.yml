@@ -29,6 +29,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: bash scripts/validate-migrations.sh
+      - run: bash scripts/test-prune-releases.sh
 
   database:
     name: PostgreSQL migrations and integration

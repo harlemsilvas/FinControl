@@ -309,4 +309,12 @@ install -o root -g root -m 755 "$release_dir/deploy/vps/bin/monitor-api.py" "$AP
 install -o root -g root -m 644 "$release_dir/deploy/vps/systemd/fincontrol-api-monitor.service" "/etc/systemd/system/fincontrol-api-monitor.service"
 install -o root -g root -m 644 "$release_dir/deploy/vps/systemd/fincontrol-api-monitor.timer" "/etc/systemd/system/fincontrol-api-monitor.timer"
 systemctl daemon-reload
+
+# Retencao: remove releases antigas (API e web) so depois do deploy validado. Mantem as mais recentes, a atual
+# e a anterior (alvo de rollback). Uma falha aqui nunca derruba o deploy.
+install -o root -g root -m 755 "$release_dir/deploy/vps/bin/prune-releases" "$APP_ROOT/bin/prune-releases"
+echo "Pruning old releases"
+PROTECT_RELEASES="$(basename "${previous_api_target:-}")" "$APP_ROOT/bin/prune-releases" \
+  || echo "WARNING: release pruning failed; deploy kept (nothing else affected)." >&2
+
 echo "Deploy completed: $short_sha"

@@ -5,6 +5,12 @@ Versionamento semântico: funcionalidade nova sobe o segundo número (0.X.0); co
 A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `apps/web`) e registrar a entrada aqui,
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
+## [0.5.1] — 2026-12-25
+Release: _(preencher após o deploy)_
+
+### Alterado
+- Deploy: ao terminar com sucesso, a VPS remove automaticamente releases antigas (API e site), mantendo as 6 mais recentes, a atual e a anterior para rollback. Evita que o disco encha a cada deploy. Não altera funcionalidades do sistema.
+
 ## [0.5.0] — 2026-12-25
 Release: `33fb28b67c6d`
 
