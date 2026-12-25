@@ -19,11 +19,13 @@ describe('renderDailyDigest', () => {
     expect(message.text).toContain('Fornecedor Um · NF-10 · parcela 1/3');
     expect(message.text).toContain('Fornecedor Dois');
     expect(message.text).toContain('Olá, Diretoria.');
+    expect(message.subject).not.toContain('vencida');
   });
 
   it('inclui o resumo das vencidas em aberto, mostrando que a lista e parcial', () => {
     const overdue = [item({ dueDate: '2026-12-01', supplierName: 'Atrasado SA', openBalance: 300 })];
     const message = renderDailyDigest(digest({ overdueCount: 14, overdueTotal: 9000, overdueOldest: overdue }), 'Ana');
+    expect(message.subject).toContain('14 vencidas em aberto');
     expect(message.text).toContain('Em aberto e vencidas: 14 contas');
     expect(message.text).toContain('(as 1 mais antigas)');
     expect(message.text).toContain('01/12/2026');
@@ -40,6 +42,7 @@ describe('renderDailyDigest', () => {
   it('sem vencimentos no dia, mas com vencidas, ainda gera aviso coerente', () => {
     const message = renderDailyDigest(digest({ items: [], overdueCount: 2, overdueTotal: 50, overdueOldest: [item()] }), 'Ana');
     expect(message.subject).toContain('Nenhuma conta vence');
+    expect(message.subject).toContain('2 vencidas em aberto');
   });
 
   it('escapa HTML vindo de nomes de fornecedor', () => {

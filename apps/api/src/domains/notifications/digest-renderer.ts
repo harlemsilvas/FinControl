@@ -22,7 +22,8 @@ export function renderDailyDigest(digest: DueDigest, recipientName: string): Ren
   const headline = digest.items.length === 0
     ? 'Nenhuma conta vence'
     : `${plural(digest.items.length, 'conta vence', 'contas vencem')} · ${money(dueTotal)}`;
-  const subject = `FinControl · Vencimentos de ${period} — ${headline}`;
+  const overdueNote = digest.overdueCount > 0 ? ` · ${plural(digest.overdueCount, 'vencida', 'vencidas')} em aberto` : '';
+  const subject = `FinControl · Vencimentos de ${period} — ${headline}${overdueNote}`;
 
   const lines: string[] = [`Olá, ${recipientName}.`, '', `Vencimentos de ${period}: ${headline}.`];
   const rows: string[] = [];

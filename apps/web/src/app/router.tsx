@@ -18,6 +18,7 @@ import { PlannedFeaturePage } from '../pages/planned-feature-page';
 import { plannedFeatures } from '../pages/planned-features';
 import { environment } from '../config/environment';
 import { UsersPage } from '../administration/users-page';
+import { NotificationRecipientsPage } from '../administration/notification-recipients-page';
 import { BackupsPage } from '../administration/backups-page';
 import { PayablesForecastPage } from '../reports/payables-forecast-page';
 import { PaymentsReportPage } from '../reports/payments-report-page';
@@ -47,6 +48,7 @@ export const router = createBrowserRouter(
             { path: 'recurrences', element: <RecurrencesPage /> },
             { path: 'users', element: <UsersPage /> },
             { path: 'backups', element: <BackupsPage /> },
+            { path: 'notification-recipients', element: <NotificationRecipientsPage /> },
             { path: 'digital-certificates', element: <DigitalCertificatesPage /> },
             { path: 'reports', element: <PayablesForecastPage /> },
             { path: 'reports/imported-invoices', element: <ImportedInvoicesPage /> },
