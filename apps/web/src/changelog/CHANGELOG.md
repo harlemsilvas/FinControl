@@ -5,6 +5,11 @@ Versionamento semântico: funcionalidade nova sobe o segundo número (0.X.0); co
 A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `apps/web`) e registrar a entrada aqui,
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
+## [0.4.1] — 2026-12-25
+
+### Corrigido
+- Cadastro de fornecedor: o campo Logradouro deixa de aparecer como obrigatório (nunca foi exigido ao salvar).
+
 ## [0.4.0] — 2026-12-25
 Release: `9543332c1ca0`
 
