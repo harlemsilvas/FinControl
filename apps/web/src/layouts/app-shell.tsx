@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { FinControlMark } from '../components/brand/fincontrol-mark';
 import { environment } from '../config/environment';
@@ -211,7 +211,7 @@ export function AppShell(): ReactElement {
           </nav>
 
           <div className="border-t border-white/10 px-5 py-4 text-xs text-slate-400" title={versionDetails}>
-            <p className="font-semibold text-slate-300">FinControl v{environment.VITE_APP_VERSION}</p>
+            <Link to="/changelog" className="font-semibold text-slate-300 hover:text-white hover:underline" title="Ver histórico de atualizações">FinControl v{environment.VITE_APP_VERSION}</Link>
             <p className="mt-1 truncate">release {environment.VITE_RELEASE_ID}</p>
             <p className="mt-1 truncate">sha {shortSha}</p>
           </div>
