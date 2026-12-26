@@ -292,6 +292,16 @@ Mensagens relevantes:
 | `alreadySent` no envio automático | O aviso do dia já foi enviado | Normal (proteção contra duplicidade) |
 | 403 nas chamadas | Usuário sem `NOTIFICATION_MANAGE` | Use um Master ou Gerente Financeiro |
 
+## Resumo semanal (v0.6.0)
+
+- Sai **toda segunda-feira**, na mesma janela do aviso diário (a partir de `NOTIFICATIONS_DAILY_TIME`), em e-mail separado do diário.
+  Não há variável nova: quem liga/desliga é `NOTIFICATIONS_ENABLED` e a marcação "Receber o resumo semanal" de cada destinatário.
+- Cobre segunda a domingo, por dia e por fornecedor, mais as vencidas em aberto anteriores à segunda.
+- Teste sem esperar a segunda: na tela **Avisos de vencimento**, marque o resumo semanal no destinatário e use
+  **Prévia semanal** (não envia) e **Enviar semanal** (envia a semana atual; reenvio manual é permitido).
+- Registro: `integracoes.notification_dispatches` com `notification_type = 'WEEKLY_SUMMARY'` e `reference_date` = a segunda da semana.
+- Primeira segunda-feira em produção: conferir que chegaram dois e-mails (diário e semanal) para quem tem as duas marcações.
+
 ## Referências
 
 - PR #26 — aviso diário por e-mail (backend).

@@ -7,9 +7,11 @@ import { NotificationRecipientsPage } from './notification-recipients-page';
 
 const recipient = { id: 'rec-1', companyId: null, companyName: null, fullName: 'Diretoria', email: 'dir@example.com', whatsappNumber: '5511988887777', receiveDaily: true, receiveWeekly: false, isActive: true };
 const mocks = vi.hoisted(() => ({
+  override: { receiveWeekly: false },
   get: vi.fn((url: string) => {
-    if (url === '/api/v1/notification-recipients') return Promise.resolve({ data: { data: [recipient] } });
+    if (url === '/api/v1/notification-recipients') return Promise.resolve({ data: { data: [{ ...recipient, ...mocks.override }] } });
     if (url === '/api/v1/companies') return Promise.resolve({ data: { data: [{ id: 'company-abc', tradeName: 'ABC Center' }] } });
+    if (url === '/api/v1/notifications/weekly/preview') return Promise.resolve({ data: { recipient: 'Diretoria', subject: 'FinControl · Resumo da semana', text: 'Corpo do resumo', itemsCount: 7, overdueCount: 1 } });
     if (url === '/api/v1/notifications/daily/preview') return Promise.resolve({ data: { recipient: 'Diretoria', subject: 'FinControl · Vencimentos de 22/12/2026', text: 'Corpo do aviso', itemsCount: 2, overdueCount: 5 } });
     return Promise.resolve({ data: { data: [] } });
   }),
@@ -23,7 +25,7 @@ vi.mock('../api/http-client', () => ({
   httpClient: { get: mocks.get, post: mocks.post, patch: mocks.patch, delete: mocks.delete },
 }));
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { mocks.override = { receiveWeekly: false }; cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 function renderPage(): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -50,7 +52,7 @@ describe('NotificationRecipientsPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Empresa'), { target: { value: 'company-abc' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar destinatário' }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/api/v1/notification-recipients', {
-      fullName: 'Financeiro', email: 'fin@example.com', whatsappNumber: '', companyId: 'company-abc', receiveDaily: true, isActive: true,
+      fullName: 'Financeiro', email: 'fin@example.com', whatsappNumber: '', companyId: 'company-abc', receiveDaily: true, receiveWeekly: false, isActive: true,
     }));
   });
 
@@ -74,5 +76,42 @@ describe('NotificationRecipientsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/api/v1/notifications/daily/send', { recipientId: 'rec-1' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Aviso enviado');
+  });
+
+  it('só mostra as ações do resumo semanal para quem recebe o resumo', async () => {
+    renderPage();
+    await screen.findByText('Diretoria');
+    expect(screen.queryByRole('button', { name: 'Prévia semanal' })).not.toBeInTheDocument();
+    cleanup();
+    mocks.override = { receiveWeekly: true };
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Prévia semanal' })).toBeInTheDocument();
+    expect(screen.getByText('Aviso diário · Resumo semanal')).toBeInTheDocument();
+  });
+
+  it('marca o resumo semanal no cadastro e envia receiveWeekly', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: '+ Novo destinatário' }));
+    const dialog = screen.getByRole('dialog', { name: 'Novo destinatário' });
+    fireEvent.change(within(dialog).getByLabelText('Nome'), { target: { value: 'Sócio' } });
+    fireEvent.change(within(dialog).getByLabelText('E-mail'), { target: { value: 'socio@example.com' } });
+    fireEvent.click(within(dialog).getByLabelText('Receber o resumo semanal (segunda-feira)'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar destinatário' }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/api/v1/notification-recipients', expect.objectContaining({ receiveWeekly: true })));
+  });
+
+  it('pré-visualiza e envia o resumo semanal pelos endpoints semanais', async () => {
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirm);
+    mocks.override = { receiveWeekly: true };
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Prévia semanal' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pré-visualização do aviso' });
+    expect(within(dialog).getByText('Corpo do resumo')).toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Fechar' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar semanal' }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/api/v1/notifications/weekly/send', { recipientId: 'rec-1' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Resumo da semana enviado');
   });
 });

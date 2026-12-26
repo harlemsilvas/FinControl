@@ -110,4 +110,31 @@ suite('Daily due notifications with real PostgreSQL', () => {
     expect(rows).toHaveLength(2);
     expect(rows.every((row) => row.status === 'SENT')).toBe(true);
   });
+
+  it('resumo semanal: so para quem marcou receive_weekly, cobre segunda a domingo e nao duplica', async () => {
+    const repository = new RecipientsRepository(database);
+    const semanal = await repository.create({ fullName: 'Semanal', email: 'semanal@example.com', companyId: companyA, receiveDaily: false, receiveWeekly: true }, userId);
+    const service = new NotificationService(database, email, logger);
+    const before = sent.length;
+
+    const monday = '2026-12-21'; // semana 21/12 a 27/12
+    expect(await service.runWeekly(monday)).toMatchObject({ sent: 1, alreadySent: 0 });
+    expect(sent).toHaveLength(before + 1);
+    const message = sent[sent.length - 1]!;
+    expect(message.to).toBe('semanal@example.com');
+    expect(message.subject).toContain('Resumo da semana 21/12/2026 a 27/12/2026');
+    expect(message.text).toContain('Por dia');
+    expect(message.text).toContain('Por fornecedor');
+    expect(message.text).toContain('Fornecedor Notif');
+    expect(message.text).not.toContain('B-hoje-'); // outra empresa
+    expect(message.text).toContain('Em aberto e vencidas: 1 conta'); // a de 13/12, anterior a segunda
+
+    expect(await service.runWeekly(monday)).toMatchObject({ sent: 0, alreadySent: 1 });
+    expect(sent).toHaveLength(before + 1);
+
+    const rows = (await client.query<{ notification_type: string; status: string }>(`SELECT notification_type, status FROM integracoes.notification_dispatches WHERE recipient_id = $1`, [semanal.id])).rows;
+    expect(rows).toEqual([{ notification_type: 'WEEKLY_SUMMARY', status: 'SENT' }]);
+    // quem so tem receive_daily nao entra no resumo semanal
+    expect(sent.some((m) => m.to === 'a@example.com' && m.subject.includes('Resumo da semana'))).toBe(false);
+  });
 });

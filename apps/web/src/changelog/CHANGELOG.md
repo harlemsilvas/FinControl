@@ -5,6 +5,13 @@ Versionamento semântico: funcionalidade nova sobe o segundo número (0.X.0); co
 A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `apps/web`) e registrar a entrada aqui,
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
+## [0.6.0] — 2026-12-25
+Release: _(preencher após o deploy)_
+
+### Adicionado
+- Resumo semanal por e-mail: toda segunda-feira (a partir das 07:30, junto do aviso diário, em e-mail separado) os destinatários que marcarem "Receber o resumo semanal" recebem os vencimentos da semana (segunda a domingo) por dia e por fornecedor, mais o resumo das contas vencidas em aberto.
+- Tela "Avisos de vencimento": opção de resumo semanal no cadastro do destinatário e botões "Prévia semanal" e "Enviar semanal" para testar sem esperar a segunda.
+
 ## [0.5.1] — 2026-12-25
 Release: `fb5d235c51c8`
 
