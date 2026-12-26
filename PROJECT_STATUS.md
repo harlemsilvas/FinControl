@@ -4,7 +4,14 @@ Atualizado em 25/12/2026 (seção Produção; demais seções de 31/10). Memóri
 
 ## Produção
 
-- Release `fb5d235c51c8` (25/12/2026), versão **0.5.1**, deploy `51811218862` (workflow Deploy VPS Native);
+- Release `7759e442f47c` (25/12/2026), versão **0.6.0**, deploy `51874031332` (workflow Deploy VPS Native);
+  sem migration nova. Resumo semanal por e-mail (PR #32): toda segunda-feira, a partir das 07:30 e em e-mail
+  separado do aviso diário, quem marcou "Receber o resumo semanal" recebe os vencimentos de segunda a domingo por
+  dia e por fornecedor, mais as vencidas em aberto. Tela "Avisos de vencimento" com opção semanal e botões
+  "Prévia semanal"/"Enviar semanal". Primeiro envio automático: segunda 28/12/2026. Este foi o primeiro deploy com
+  a retenção de releases ativa (mantém as 6 mais recentes + atual + anterior).
+  Rollback: `sudo /opt/fincontrol/bin/rollback fb5d235c51c8` (release anterior).
+- Release anterior `fb5d235c51c8` (25/12/2026), versão **0.5.1**, deploy `51811218862` (workflow Deploy VPS Native);
   sem migration nova. Retenção automática de releases no deploy (`deploy/vps/bin/prune-releases`, PR #30): ao fim
   de um deploy bem-sucedido remove releases antigas da API e do site, mantendo as 6 mais recentes, a atual e a
   anterior; falha na poda não derruba o deploy. Este deploy ainda rodou o script antigo; a primeira poda ocorre
