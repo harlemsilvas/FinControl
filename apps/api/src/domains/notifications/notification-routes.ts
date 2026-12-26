@@ -5,6 +5,7 @@ import { todaySaoPaulo } from '../../common/date/today.js';
 import { createAuthenticate, requirePermission } from '../auth/auth-context.js';
 import type { AuthRepository } from '../auth/auth-repository.js';
 import type { TokenService } from '../auth/token-service.js';
+import { weekStart } from './notification-schedule.js';
 import type { NotificationService } from './notification-service.js';
 import type { RecipientInput, RecipientsRepository } from './recipients-repository.js';
 
@@ -56,6 +57,17 @@ export function notificationRoutes(app: FastifyInstance, options: Options): Prom
     if (!options.service.enabled) throw new ApplicationError({ code: 'EMAIL_DISABLED', message: 'O envio de e-mail (SMTP) não está habilitado no servidor.', statusCode: 409 });
     const body = parse(send, request.body);
     return options.service.runDaily(body.date ?? todaySaoPaulo(), { recipientId: body.recipientId, force: true });
+  });
+  // Resumo semanal: a data (opcional) e normalizada para a segunda-feira da semana; sem data, a semana atual.
+  app.get('/notifications/weekly/preview', guard, async (request) => {
+    const query = parse(preview, request.query);
+    const result = await options.service.previewWeekly(query.recipientId, weekStart(query.date ?? todaySaoPaulo()));
+    return { recipient: result.recipientName, subject: result.message.subject, text: result.message.text, itemsCount: result.digest.items.length, overdueCount: result.digest.overdueCount };
+  });
+  app.post('/notifications/weekly/send', guard, async (request) => {
+    if (!options.service.enabled) throw new ApplicationError({ code: 'EMAIL_DISABLED', message: 'O envio de e-mail (SMTP) não está habilitado no servidor.', statusCode: 409 });
+    const body = parse(send, request.body);
+    return options.service.runWeekly(weekStart(body.date ?? todaySaoPaulo()), { recipientId: body.recipientId, force: true });
   });
   return Promise.resolve();
 }

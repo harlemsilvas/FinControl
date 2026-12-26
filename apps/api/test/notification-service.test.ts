@@ -87,3 +87,43 @@ describe('NotificationService.runDaily', () => {
     expect(query).not.toHaveBeenCalled();
   });
 });
+
+describe('NotificationService.runWeekly', () => {
+  const insert = (query: Mock<QueryFn>): unknown[] => query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO'))?.[1] as unknown[];
+
+  it('envia o resumo, registra como WEEKLY_SUMMARY e filtra por receive_weekly', async () => {
+    const { service, send, query, updates } = setup();
+    expect(await service.runWeekly('2026-12-28')).toEqual({ sent: 1, skipped: 0, failed: 0, alreadySent: 0 });
+    expect(insert(query)[1]).toBe('WEEKLY_SUMMARY');
+    expect(String(query.mock.calls.find(([sql]) => String(sql).includes('FROM integracoes.notification_recipients'))?.[0])).toContain('receive_weekly');
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: 'dir@example.com', subject: expect.stringContaining('Resumo da semana 28/12/2026 a 03/01/2027') as string }));
+    expect(updates()[0]).toEqual(['d1', 'SENT', 1, '100.00', 'msg-1', null]);
+  });
+
+  it('o aviso diario continua usando DAILY_DUE e receive_daily', async () => {
+    const { service, query } = setup();
+    await service.runDaily('2026-12-28');
+    expect(insert(query)[1]).toBe('DAILY_DUE');
+    expect(String(query.mock.calls.find(([sql]) => String(sql).includes('FROM integracoes.notification_recipients'))?.[0])).toContain('receive_daily');
+  });
+
+  it('nao reenvia o resumo ja registrado da semana (idempotencia)', async () => {
+    const { service, send } = setup({ claimed: false });
+    expect((await service.runWeekly('2026-12-28')).alreadySent).toBe(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('semana sem vencimentos e sem vencidas: SKIPPED, sem e-mail', async () => {
+    const { service, send, updates } = setup({ due: [], overdueCount: 0 });
+    expect((await service.runWeekly('2026-12-28')).skipped).toBe(1);
+    expect(send).not.toHaveBeenCalled();
+    expect(updates()[0]?.[1]).toBe('SKIPPED');
+  });
+
+  it('a consulta cobre segunda a domingo', async () => {
+    const { service, query } = setup();
+    await service.runWeekly('2026-12-28');
+    const due = query.mock.calls.find(([sql]) => String(sql).includes('BETWEEN'));
+    expect(due?.[1]).toEqual([null, '2026-12-28', '2027-01-03']);
+  });
+});

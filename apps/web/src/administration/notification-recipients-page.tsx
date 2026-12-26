@@ -17,21 +17,23 @@ interface Recipient {
   isActive: boolean;
 }
 interface CompanyOption { id: string; legalName?: string; tradeName?: string | null }
-interface FormState { id?: string; fullName: string; email: string; whatsappNumber: string; companyId: string; receiveDaily: boolean; isActive: boolean }
+interface FormState { id?: string; fullName: string; email: string; whatsappNumber: string; companyId: string; receiveDaily: boolean; receiveWeekly: boolean; isActive: boolean }
 interface Preview { recipient: string; subject: string; text: string; itemsCount: number; overdueCount: number }
 interface SendResult { sent: number; skipped: number; failed: number; alreadySent: number }
 
-const emptyForm: FormState = { fullName: '', email: '', whatsappNumber: '', companyId: '', receiveDaily: true, isActive: true };
+const emptyForm: FormState = { fullName: '', email: '', whatsappNumber: '', companyId: '', receiveDaily: true, receiveWeekly: false, isActive: true };
 const field = 'min-h-11 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100';
 
 function errorMessage(error: unknown): string | undefined {
   return error instanceof ApiError ? error.message : error ? 'Não foi possível concluir a operação.' : undefined;
 }
 
-function sendMessage(result: SendResult): string {
-  if (result.sent > 0) return 'Aviso enviado. Confira a caixa de entrada (e o spam).';
+type Kind = 'daily' | 'weekly';
+
+function sendMessage(result: SendResult, kind: Kind): string {
+  if (result.sent > 0) return kind === 'weekly' ? 'Resumo da semana enviado. Confira a caixa de entrada (e o spam).' : 'Aviso enviado. Confira a caixa de entrada (e o spam).';
   if (result.failed > 0) return 'O servidor de e-mail recusou o envio. Veja o log da API para o motivo.';
-  if (result.skipped > 0) return 'Nada a avisar hoje (sem vencimentos e sem contas vencidas): nenhum e-mail foi enviado.';
+  if (result.skipped > 0) return kind === 'weekly' ? 'Nada a avisar na semana (sem vencimentos e sem contas vencidas): nenhum e-mail foi enviado.' : 'Nada a avisar hoje (sem vencimentos e sem contas vencidas): nenhum e-mail foi enviado.';
   return 'Nenhum envio foi feito.';
 }
 
@@ -55,7 +57,7 @@ export function NotificationRecipientsPage(): ReactElement {
     mutationFn: async (values: FormState) => {
       const payload = {
         fullName: values.fullName, email: values.email, whatsappNumber: values.whatsappNumber, companyId: values.companyId,
-        receiveDaily: values.receiveDaily, isActive: values.isActive,
+        receiveDaily: values.receiveDaily, receiveWeekly: values.receiveWeekly, isActive: values.isActive,
       };
       return values.id ? httpClient.patch(`/api/v1/notification-recipients/${values.id}`, payload) : httpClient.post('/api/v1/notification-recipients', payload);
     },
@@ -66,18 +68,18 @@ export function NotificationRecipientsPage(): ReactElement {
     onSuccess: async () => queryClient.invalidateQueries({ queryKey: ['notification-recipients'] }),
   });
   const loadPreview = useMutation({
-    mutationFn: async (recipient: Recipient) => (await httpClient.get<Preview>('/api/v1/notifications/daily/preview', { params: { recipientId: recipient.id } })).data,
+    mutationFn: async ({ recipient, kind }: { recipient: Recipient; kind: Kind }) => (await httpClient.get<Preview>(`/api/v1/notifications/${kind}/preview`, { params: { recipientId: recipient.id } })).data,
     onSuccess: setPreview,
   });
   const sendNow = useMutation({
-    mutationFn: async (recipient: Recipient) => (await httpClient.post<SendResult>('/api/v1/notifications/daily/send', { recipientId: recipient.id })).data,
-    onSuccess: (result) => setNotice(sendMessage(result)),
+    mutationFn: async ({ recipient, kind }: { recipient: Recipient; kind: Kind }) => ({ kind, result: (await httpClient.post<SendResult>(`/api/v1/notifications/${kind}/send`, { recipientId: recipient.id })).data }),
+    onSuccess: ({ kind, result }) => setNotice(sendMessage(result, kind)),
   });
 
   function openEdit(recipient: Recipient): void {
     setForm({
       id: recipient.id, fullName: recipient.fullName, email: recipient.email ?? '', whatsappNumber: recipient.whatsappNumber ?? '',
-      companyId: recipient.companyId ?? '', receiveDaily: recipient.receiveDaily, isActive: recipient.isActive,
+      companyId: recipient.companyId ?? '', receiveDaily: recipient.receiveDaily, receiveWeekly: recipient.receiveWeekly, isActive: recipient.isActive,
     });
   }
 
@@ -98,6 +100,7 @@ export function NotificationRecipientsPage(): ReactElement {
           <p className="mt-2 max-w-3xl text-slate-600">
             Quem recebe, por e-mail, o aviso diário com os vencimentos do dia e o resumo das contas vencidas em aberto.
             O aviso sai nos dias úteis, no início da manhã; na sexta inclui sábado e domingo.
+            Quem marcar o resumo semanal recebe, na segunda-feira, um segundo e-mail com os vencimentos da semana por dia e por fornecedor.
           </p>
         </div>
         <Button onClick={() => { setNotice(undefined); setForm(emptyForm); }}>+ Novo destinatário</Button>
@@ -123,14 +126,19 @@ export function NotificationRecipientsPage(): ReactElement {
                       {recipient.whatsappNumber ? <span className="block text-xs text-slate-500">WhatsApp +{recipient.whatsappNumber}</span> : null}
                     </td>
                     <td className="px-3 py-3">{recipient.companyName ?? 'Todas as empresas'}</td>
-                    <td className="px-3 py-3">{recipient.receiveDaily ? 'Aviso diário' : '—'}</td>
+                    <td className="px-3 py-3">{[recipient.receiveDaily ? 'Aviso diário' : '', recipient.receiveWeekly ? 'Resumo semanal' : ''].filter(Boolean).join(' · ') || '—'}</td>
                     <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${recipient.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{recipient.isActive ? 'Ativo' : 'Inativo'}</span></td>
                     <td className="whitespace-nowrap px-3 py-3 text-right">
                       <button className="font-semibold text-blue-700 hover:underline" onClick={() => openEdit(recipient)}>Editar</button>
                       {recipient.email ? <>
-                        <button className="ml-4 font-semibold text-blue-700 hover:underline" disabled={loadPreview.isPending} onClick={() => { setNotice(undefined); loadPreview.mutate(recipient); }}>Pré-visualizar</button>
+                        <button className="ml-4 font-semibold text-blue-700 hover:underline" disabled={loadPreview.isPending} onClick={() => { setNotice(undefined); loadPreview.mutate({ recipient, kind: 'daily' }); }}>Pré-visualizar</button>
                         <button className="ml-4 font-semibold text-teal-700 hover:underline" disabled={sendNow.isPending}
-                          onClick={() => { if (window.confirm(`Enviar agora o aviso de hoje para ${recipient.fullName}?`)) { setNotice(undefined); sendNow.mutate(recipient); } }}>Enviar agora</button>
+                          onClick={() => { if (window.confirm(`Enviar agora o aviso de hoje para ${recipient.fullName}?`)) { setNotice(undefined); sendNow.mutate({ recipient, kind: 'daily' }); } }}>Enviar agora</button>
+                        {recipient.receiveWeekly ? <>
+                          <button className="ml-4 font-semibold text-blue-700 hover:underline" disabled={loadPreview.isPending} onClick={() => { setNotice(undefined); loadPreview.mutate({ recipient, kind: 'weekly' }); }}>Prévia semanal</button>
+                          <button className="ml-4 font-semibold text-teal-700 hover:underline" disabled={sendNow.isPending}
+                            onClick={() => { if (window.confirm(`Enviar agora o resumo da semana para ${recipient.fullName}?`)) { setNotice(undefined); sendNow.mutate({ recipient, kind: 'weekly' }); } }}>Enviar semanal</button>
+                        </> : null}
                       </> : null}
                       <button className="ml-4 font-semibold text-red-700 hover:underline"
                         onClick={() => { if (window.confirm(`Remover ${recipient.fullName} dos avisos?`)) remove.mutate(recipient); }}>Remover</button>
@@ -166,6 +174,7 @@ export function NotificationRecipientsPage(): ReactElement {
                 </select></label>
               <div className="grid gap-2 rounded-2xl border border-slate-200 p-4">
                 <label className="flex items-center gap-3 text-sm font-bold text-slate-700"><input type="checkbox" checked={form.receiveDaily} onChange={(event) => setForm({ ...form, receiveDaily: event.target.checked })} className="size-4 accent-teal-700" />Receber o aviso diário</label>
+                <label className="flex items-center gap-3 text-sm font-bold text-slate-700"><input type="checkbox" checked={form.receiveWeekly} onChange={(event) => setForm({ ...form, receiveWeekly: event.target.checked })} className="size-4 accent-teal-700" />Receber o resumo semanal (segunda-feira)</label>
                 <label className="flex items-center gap-3 text-sm font-bold text-slate-700"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="size-4 accent-teal-700" />Ativo</label>
               </div>
             </div>
