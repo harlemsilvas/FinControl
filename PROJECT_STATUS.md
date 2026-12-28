@@ -1,6 +1,6 @@
 # FinControl — Status atual
 
-Atualizado em 25/12/2026 (seção Produção; demais seções de 31/10). Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
+Atualizado em 28/12/2026 (seções Produção e Manutenção da VPS; demais seções de 31/10). Memória estrutural: [AI_CONTEXT.md](AI_CONTEXT.md).
 
 ## Produção
 
@@ -51,6 +51,30 @@ Atualizado em 25/12/2026 (seção Produção; demais seções de 31/10). Memóri
 - Anteriores: `0ace2b65a1b1` (31/10, deploy `41232755286`), `8c4ac7473f27` (deploy `41227331581`) e
   `478bcb735c41` (deploy `39453420210`, 20/10). Aceite visual da 0ace2b6 (fornecedores e payables) segue pendente.
 - Conector DFe → FinControl **em produção desde 01/11/2026** (PR #3, release `aa3bf7236dbb`); ver seção abaixo.
+
+## Manutenção da VPS (25 a 28/12/2026)
+
+Scripts versionados em `manutencao/` (README com o passo a passo); todos começam em simulação e só apagam com `--apply`
+e a palavra `APAGAR`. As saídas de análise (`analise*.txt`) contêm nomes de servidor/caminhos e estão no `.gitignore`.
+
+- **Disco (`/`, 48 GB):** 86% usado (6,9 GB livres) em 25/12 → 66% após a limpeza manual de releases (~10 GB) → **61% (19 GB
+  livres) em 28/12**. A causa era o `node_modules` de cada release da API (~270 MB cada); DFe XMLs e o banco não pesam
+  (XMLs 15 MB; PostgreSQL do FinControl 20 MB).
+- **Releases da API:** o deploy poda sozinho desde a v0.5.1 (`deploy/vps/bin/prune-releases`, PR #30): mantém as 6 mais
+  recentes + a atual + a anterior (rollback), API e site alinhados; falha na poda não derruba o deploy. A v0.5.1 ainda rodou
+  o script antigo; a primeira poda automática foi no deploy da v0.6.0.
+- **Docker:** removidos os containers de teste `ballance-*`, `dfe_staging_*` e `zoho-study-*` com seus volumes
+  (35 → 13 containers), as 4 imagens do ballance e o container parado `dfe-staging-web-api`. **Mantidos de propósito:**
+  `paylo-ia-api-1` (parado, o dono ainda vai rever) e `/srv/dfe/staging-web` (1,9 MB, com `access/grants.json`).
+  Pendente de conferir: a imagem `dfe-staging` (597 MB) ainda constava na lista. `postgres:16-alpine` é usada pelo
+  `dfe_vps_postgres` (não remover). Nunca usar `docker system prune -a`, `docker volume prune` nem `compose down -v`.
+- **Log do PM2:** rotação instalada em 28/12 (`/etc/logrotate.d/fincontrol-pm2`: gira acima de 20 MB, 8 cópias comprimidas,
+  `copytruncate`, sem reiniciar a API). Verificado: API saudável e gravando log após a rotação forçada.
+- **Resumo dos scripts:** `analisar-espaco-vps.sh`, `detalhar-diretorios-vps.sh`, `limpar-releases-fincontrol.sh`,
+  `limpar-docker-sem-uso.sh`, `rotacao-log-pm2.sh`.
+- **Ainda não feito (opcional):** retenção de backups diários do CloudPanel (~700 MB, definida no CloudPanel), releases
+  (~1,2 GB) e backups (~290 MB) do DFe (têm `rollback.py` próprio: ver `ls -l /srv/dfe` antes), vídeos antigos do
+  socialbot (`media/reels`, ~1,1 GB, decisão do dono), cache do npm (~370 MB) e do apt (~180 MB).
 
 ## Pacote de 31/10 — publicado
 
