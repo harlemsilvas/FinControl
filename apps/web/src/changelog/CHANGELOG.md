@@ -5,6 +5,13 @@ Versionamento semântico: funcionalidade nova sobe o segundo número (0.X.0); co
 A cada release: subir a versão nos três `package.json` (raiz, `apps/api`, `apps/web`) e registrar a entrada aqui,
 no mesmo PR, antes do deploy. A linha `Release:` (SHA curto do deploy) é preenchida depois do deploy.
 
+## [0.7.0] — 2026-12-28
+Release: _(preencher após o deploy)_
+
+### Adicionado
+- Avisos de vencimento por WhatsApp (canal opcional, desligado por padrão): o aviso diário e o resumo semanal passam a sair também por WhatsApp para quem tem número cadastrado, com um resumo curto (quantidade de contas, total e vencidas em aberto); o detalhe continua no e-mail. O envio usa o gateway `whatsapp-saas` e um modelo aprovado na Meta.
+- Tela "Avisos de vencimento": a pré-visualização mostra o modelo e as variáveis do WhatsApp, o resultado do "Enviar agora" informa cada canal separadamente, e as ações aparecem também para quem só tem WhatsApp.
+
 ## [0.6.0] — 2026-12-25
 Release: `7759e442f47c`
 

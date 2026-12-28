@@ -51,10 +51,10 @@ export function notificationRoutes(app: FastifyInstance, options: Options): Prom
   app.get('/notifications/daily/preview', guard, async (request) => {
     const query = parse(preview, request.query);
     const result = await options.service.preview(query.recipientId, query.date ?? todaySaoPaulo());
-    return { recipient: result.recipientName, subject: result.message.subject, text: result.message.text, itemsCount: result.digest.items.length, overdueCount: result.digest.overdueCount };
+    return { recipient: result.recipientName, subject: result.message.subject, text: result.message.text, itemsCount: result.digest.items.length, overdueCount: result.digest.overdueCount, whatsapp: result.whatsapp };
   });
   app.post('/notifications/daily/send', guard, async (request) => {
-    if (!options.service.enabled) throw new ApplicationError({ code: 'EMAIL_DISABLED', message: 'O envio de e-mail (SMTP) não está habilitado no servidor.', statusCode: 409 });
+    if (!options.service.enabled) throw new ApplicationError({ code: 'EMAIL_DISABLED', message: 'Nenhum canal de envio (e-mail/WhatsApp) está habilitado no servidor.', statusCode: 409 });
     const body = parse(send, request.body);
     return options.service.runDaily(body.date ?? todaySaoPaulo(), { recipientId: body.recipientId, force: true });
   });
@@ -62,10 +62,10 @@ export function notificationRoutes(app: FastifyInstance, options: Options): Prom
   app.get('/notifications/weekly/preview', guard, async (request) => {
     const query = parse(preview, request.query);
     const result = await options.service.previewWeekly(query.recipientId, weekStart(query.date ?? todaySaoPaulo()));
-    return { recipient: result.recipientName, subject: result.message.subject, text: result.message.text, itemsCount: result.digest.items.length, overdueCount: result.digest.overdueCount };
+    return { recipient: result.recipientName, subject: result.message.subject, text: result.message.text, itemsCount: result.digest.items.length, overdueCount: result.digest.overdueCount, whatsapp: result.whatsapp };
   });
   app.post('/notifications/weekly/send', guard, async (request) => {
-    if (!options.service.enabled) throw new ApplicationError({ code: 'EMAIL_DISABLED', message: 'O envio de e-mail (SMTP) não está habilitado no servidor.', statusCode: 409 });
+    if (!options.service.enabled) throw new ApplicationError({ code: 'EMAIL_DISABLED', message: 'Nenhum canal de envio (e-mail/WhatsApp) está habilitado no servidor.', statusCode: 409 });
     const body = parse(send, request.body);
     return options.service.runWeekly(weekStart(body.date ?? todaySaoPaulo()), { recipientId: body.recipientId, force: true });
   });

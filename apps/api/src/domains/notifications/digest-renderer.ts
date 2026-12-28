@@ -111,3 +111,29 @@ export function renderWeeklySummary(digest: DueDigest, recipientName: string): R
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a"><p>Olá, ${escapeHtml(recipientName)}.</p><p>Resumo da semana ${period}: <strong>${headline}</strong>.</p>${rows.join('')}<p style="margin-top:24px;color:#64748b;font-size:12px">Aviso automático do FinControl.</p></div>`;
   return { subject, text: lines.join('\n'), html };
 }
+
+// WhatsApp: o template aprovado na Meta tem corpo curto e variaveis sem quebra de linha, entao so o RESUMO vai por
+// aqui (o detalhe fica no e-mail). A ordem das variaveis e o contrato com o texto do template ({{1}}, {{2}}...):
+//   1 nome | 2 periodo | 3 quantidade | 4 total | 5 vencidas em aberto
+const oneLine = (value: string, max: number): string => value.replace(/\s+/g, ' ').trim().slice(0, max);
+const countText = (count: number): string => (count === 0 ? 'nenhuma conta' : plural(count, 'conta', 'contas'));
+
+function whatsappVariables(digest: DueDigest, recipientName: string, period: string): string[] {
+  const overdue = digest.overdueCount > 0 ? `${plural(digest.overdueCount, 'conta', 'contas')} (${money(digest.overdueTotal)})` : 'nenhuma';
+  return [
+    oneLine(recipientName, 60) || 'tudo bem',
+    period,
+    countText(digest.items.length),
+    money(total(digest.items)),
+    overdue,
+  ].map((value) => oneLine(value, 200));
+}
+
+export function whatsappDailyVariables(digest: DueDigest, recipientName: string): string[] {
+  const period = digest.rangeEnd !== digest.referenceDate ? `${day(digest.referenceDate)} a ${day(digest.rangeEnd)}` : day(digest.referenceDate);
+  return whatsappVariables(digest, recipientName, period);
+}
+
+export function whatsappWeeklyVariables(digest: DueDigest, recipientName: string): string[] {
+  return whatsappVariables(digest, recipientName, `${day(digest.referenceDate)} a ${day(digest.rangeEnd)}`);
+}
