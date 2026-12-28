@@ -57,6 +57,32 @@ Nunca remove a release de `current`; só toca em pastas com nome de SHA dentro d
 Não mexe em banco, `.env`, backups, uploads nem no frontend. Para voltar a uma release removida seria preciso
 fazer um novo deploy do SHA correspondente.
 
+> Desde a v0.5.1 o próprio deploy poda as releases antigas (`deploy/vps/bin/prune-releases`, 6 mais recentes + atual
+> + anterior). O script acima fica para limpezas manuais e para outros apps (ex.: DFe).
+
+## Containers Docker de teste sem uso
+
+`limpar-docker-sem-uso.sh` remove, **por nome**, só o que o dono da VPS autorizou: `ballance-*` (container + volumes),
+`dfe_staging_*` e `zoho-study-*` (container + volumes + imagens). `paylo-ia-api-1`, `fincontrol_postgres` e qualquer
+container em execução ficam de fora. Volume/imagem só saem se nenhum outro container os usa. Não usa `prune` nem `-f`.
+
+```bash
+bash ~/limpar-docker-sem-uso.sh            # simulação: lista containers, volumes e imagens
+bash ~/limpar-docker-sem-uso.sh --apply    # apaga (pede APAGAR)
+```
+
+Antes de aplicar, rode `sudo docker ps -a` e confira a lista. Volumes apagados não voltam.
+
+## Rotação do log do PM2
+
+O log do PM2 (`/opt/fincontrol/.pm2/logs/`) não tem rotação e chegou a ~180 MB. `rotacao-log-pm2.sh` instala
+`/etc/logrotate.d/fincontrol-pm2` (gira ao passar de 20 MB, 8 cópias comprimidas, `copytruncate`: sem reiniciar a API).
+
+```bash
+bash ~/rotacao-log-pm2.sh                  # simulação: mostra a configuração e valida com logrotate -d
+bash ~/rotacao-log-pm2.sh --apply --now    # instala e gira agora
+```
+
 ## Depois da análise
 
 1. Interpretar a saída e listar o que é seguro liberar, por ordem de risco (do menor para o maior).
