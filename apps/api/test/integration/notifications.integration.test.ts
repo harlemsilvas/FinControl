@@ -3,6 +3,7 @@ import { Pool, type PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Database, QueryExecutor } from '../../src/infrastructure/database/database.js';
 import type { EmailMessage, EmailSender } from '../../src/infrastructure/email/email-sender.js';
+import type { WhatsAppSender, WhatsAppTemplateMessage } from '../../src/infrastructure/whatsapp/whatsapp-gateway.js';
 import { NotificationService } from '../../src/domains/notifications/notification-service.js';
 import { RecipientsRepository } from '../../src/domains/notifications/recipients-repository.js';
 
@@ -136,5 +137,34 @@ suite('Daily due notifications with real PostgreSQL', () => {
     expect(rows).toEqual([{ notification_type: 'WEEKLY_SUMMARY', status: 'SENT' }]);
     // quem so tem receive_daily nao entra no resumo semanal
     expect(sent.some((m) => m.to === 'a@example.com' && m.subject.includes('Resumo da semana'))).toBe(false);
+  });
+
+  it('canal WhatsApp: registra por canal, envia so a quem tem numero e nao duplica', async () => {
+    const repository = new RecipientsRepository(database);
+    const zap = await repository.create({ fullName: 'Zap Diario', whatsappNumber: '(11) 98888-0001', companyId: companyA }, userId);
+    const soEmail = await repository.create({ fullName: 'So Email WA', email: 'so-email-wa@example.com', companyId: companyA }, userId);
+    const calls: WhatsAppTemplateMessage[] = [];
+    const whatsapp: WhatsAppSender = {
+      enabled: true,
+      sendTemplate: (message) => { calls.push(message); return Promise.resolve({ outboxId: String(900 + calls.length), status: 'pending', alreadyAccepted: false }); },
+    };
+    const service = new NotificationService(database, { enabled: false, send: (): Promise<{ providerMessageId: string | null }> => Promise.resolve({ providerMessageId: null }) }, logger, whatsapp,
+      { daily: 'fincontrol_vencimentos_dia', weekly: 'fincontrol_resumo_semana', language: 'pt_BR' });
+
+    const first = await service.runDaily(today, { recipientId: zap.id });
+    expect(first.whatsapp).toMatchObject({ sent: 1, failed: 0 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ to: '5511988880001', template: 'fincontrol_vencimentos_dia', language: 'pt_BR' });
+    expect(calls[0]!.variables).toHaveLength(5);
+    expect(calls[0]!.idempotencyKey).toBe(`fincontrol:DAILY_DUE:${zap.id}:${today}`);
+
+    // Rodada automatica seguinte: ja enviado, nao repete; quem so tem e-mail nunca entra no canal.
+    const again = await service.runDaily(today);
+    expect(again.whatsapp).toMatchObject({ sent: 0, alreadySent: 1 });
+    expect(calls).toHaveLength(1);
+
+    const rows = (await client.query<{ channel: string; status: string; provider_message_id: string }>(
+      `SELECT channel, status, provider_message_id FROM integracoes.notification_dispatches WHERE recipient_id = ANY($1) ORDER BY channel`, [[zap.id, soEmail.id]])).rows;
+    expect(rows).toEqual([{ channel: 'WHATSAPP', status: 'SENT', provider_message_id: 'gateway-outbox:901' }]);
   });
 });

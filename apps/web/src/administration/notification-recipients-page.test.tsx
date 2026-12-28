@@ -6,26 +6,35 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotificationRecipientsPage } from './notification-recipients-page';
 
 const recipient = { id: 'rec-1', companyId: null, companyName: null, fullName: 'Diretoria', email: 'dir@example.com', whatsappNumber: '5511988887777', receiveDaily: true, receiveWeekly: false, isActive: true };
-const mocks = vi.hoisted(() => ({
-  override: { receiveWeekly: false },
+interface MockState {
+  override: Record<string, unknown>;
+  whatsappPreview: { template: string; variables: string[] } | null;
+  sendResult: Record<string, unknown>;
+}
+const mocks = vi.hoisted(() => {
+  const initialState = (): MockState => ({ override: {}, whatsappPreview: null, sendResult: { sent: 1, skipped: 0, failed: 0, alreadySent: 0 } });
+  return {
+  initialState,
+  state: initialState(),
   get: vi.fn((url: string) => {
-    if (url === '/api/v1/notification-recipients') return Promise.resolve({ data: { data: [{ ...recipient, ...mocks.override }] } });
+    if (url === '/api/v1/notification-recipients') return Promise.resolve({ data: { data: [{ ...recipient, ...mocks.state.override }] } });
     if (url === '/api/v1/companies') return Promise.resolve({ data: { data: [{ id: 'company-abc', tradeName: 'ABC Center' }] } });
     if (url === '/api/v1/notifications/weekly/preview') return Promise.resolve({ data: { recipient: 'Diretoria', subject: 'FinControl · Resumo da semana', text: 'Corpo do resumo', itemsCount: 7, overdueCount: 1 } });
-    if (url === '/api/v1/notifications/daily/preview') return Promise.resolve({ data: { recipient: 'Diretoria', subject: 'FinControl · Vencimentos de 22/12/2026', text: 'Corpo do aviso', itemsCount: 2, overdueCount: 5 } });
+    if (url === '/api/v1/notifications/daily/preview') return Promise.resolve({ data: { recipient: 'Diretoria', subject: 'FinControl · Vencimentos de 22/12/2026', text: 'Corpo do aviso', itemsCount: 2, overdueCount: 5, whatsapp: mocks.state.whatsappPreview } });
     return Promise.resolve({ data: { data: [] } });
   }),
-  post: vi.fn((url: string, payload?: unknown) => { void payload; return Promise.resolve({ data: url.endsWith('/send') ? { sent: 1, skipped: 0, failed: 0, alreadySent: 0 } : { id: 'rec-new' } }); }),
+  post: vi.fn((url: string, payload?: unknown) => { void payload; return Promise.resolve({ data: url.endsWith('/send') ? mocks.state.sendResult : { id: 'rec-new' } }); }),
   patch: vi.fn((url: string, payload?: unknown) => { void url; void payload; return Promise.resolve({ data: {} }); }),
   delete: vi.fn((url: string) => { void url; return Promise.resolve({ data: {} }); }),
-}));
+  };
+});
 
 vi.mock('../api/http-client', () => ({
   ApiError: class ApiError extends Error { constructor(readonly status: number, readonly code: string, message: string) { super(message); } },
   httpClient: { get: mocks.get, post: mocks.post, patch: mocks.patch, delete: mocks.delete },
 }));
 
-afterEach(() => { mocks.override = { receiveWeekly: false }; cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { mocks.state = mocks.initialState(); cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 function renderPage(): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -83,7 +92,7 @@ describe('NotificationRecipientsPage', () => {
     await screen.findByText('Diretoria');
     expect(screen.queryByRole('button', { name: 'Prévia semanal' })).not.toBeInTheDocument();
     cleanup();
-    mocks.override = { receiveWeekly: true };
+    mocks.state.override = { receiveWeekly: true };
     renderPage();
     expect(await screen.findByRole('button', { name: 'Prévia semanal' })).toBeInTheDocument();
     expect(screen.getByText('Aviso diário · Resumo semanal')).toBeInTheDocument();
@@ -103,7 +112,7 @@ describe('NotificationRecipientsPage', () => {
   it('pré-visualiza e envia o resumo semanal pelos endpoints semanais', async () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal('confirm', confirm);
-    mocks.override = { receiveWeekly: true };
+    mocks.state.override = { receiveWeekly: true };
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Prévia semanal' }));
     const dialog = await screen.findByRole('dialog', { name: 'Pré-visualização do aviso' });
@@ -113,5 +122,43 @@ describe('NotificationRecipientsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar semanal' }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/api/v1/notifications/weekly/send', { recipientId: 'rec-1' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Resumo da semana enviado');
+  });
+
+  it('mostra o modelo e as variaveis do WhatsApp na previa quando o canal esta ligado', async () => {
+    mocks.state.whatsappPreview = { template: 'fincontrol_vencimentos_dia', variables: ['Diretoria', '28/12/2026', '1 conta', 'R$ 100,00', 'nenhuma'] };
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pré-visualizar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pré-visualização do aviso' });
+    expect(within(dialog).getByText('fincontrol_vencimentos_dia')).toBeInTheDocument();
+    expect(within(dialog).getByText('R$ 100,00')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 conta')).toBeInTheDocument();
+  });
+
+  it('sem o canal de WhatsApp a previa nao mostra o bloco do WhatsApp', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pré-visualizar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pré-visualização do aviso' });
+    expect(within(dialog).queryByText(/modelo aprovado na Meta/)).not.toBeInTheDocument();
+  });
+
+  it('informa o resultado de cada canal ao enviar agora (e-mail falhou, WhatsApp aceito)', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    mocks.state.sendResult = { sent: 0, skipped: 0, failed: 1, alreadySent: 0, whatsapp: { sent: 1, skipped: 0, failed: 0, alreadySent: 0 } };
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar agora' }));
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('O servidor de e-mail recusou o envio');
+    expect(status).toHaveTextContent('aceito para envio por WhatsApp');
+  });
+
+  it('mostra as acoes de envio para quem so tem WhatsApp (sem e-mail) e esconde se nao tem nenhum contato', async () => {
+    mocks.state.override = { email: null };
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Pré-visualizar' })).toBeInTheDocument();
+    cleanup();
+    mocks.state.override = { email: null, whatsappNumber: null };
+    renderPage();
+    await screen.findByText('Diretoria');
+    expect(screen.queryByRole('button', { name: 'Pré-visualizar' })).not.toBeInTheDocument();
   });
 });

@@ -44,6 +44,11 @@ const environment: Environment = {
   NOTIFICATIONS_ENABLED: false,
   NOTIFICATIONS_DAILY_TIME: '07:30',
   NOTIFICATIONS_DAILY_WINDOW_HOURS: 4,
+  NOTIFICATIONS_WHATSAPP_ENABLED: false,
+  WHATSAPP_TEMPLATE_DAILY: 'fincontrol_vencimentos_dia',
+  WHATSAPP_TEMPLATE_WEEKLY: 'fincontrol_resumo_semana',
+  WHATSAPP_TEMPLATE_LANG: 'pt_BR',
+  WHATSAPP_GATEWAY_TIMEOUT_MS: 15000,
 };
 
 const apps: ReturnType<typeof buildApp>[] = [];

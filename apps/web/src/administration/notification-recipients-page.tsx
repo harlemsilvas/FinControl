@@ -18,8 +18,9 @@ interface Recipient {
 }
 interface CompanyOption { id: string; legalName?: string; tradeName?: string | null }
 interface FormState { id?: string; fullName: string; email: string; whatsappNumber: string; companyId: string; receiveDaily: boolean; receiveWeekly: boolean; isActive: boolean }
-interface Preview { recipient: string; subject: string; text: string; itemsCount: number; overdueCount: number }
-interface SendResult { sent: number; skipped: number; failed: number; alreadySent: number }
+interface Preview { recipient: string; subject: string; text: string; itemsCount: number; overdueCount: number; whatsapp?: { template: string; variables: string[] } | null }
+interface ChannelResult { sent: number; skipped: number; failed: number; alreadySent: number }
+interface SendResult extends ChannelResult { whatsapp?: ChannelResult }
 
 const emptyForm: FormState = { fullName: '', email: '', whatsappNumber: '', companyId: '', receiveDaily: true, receiveWeekly: false, isActive: true };
 const field = 'min-h-11 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100';
@@ -30,11 +31,21 @@ function errorMessage(error: unknown): string | undefined {
 
 type Kind = 'daily' | 'weekly';
 
+function channelMessage(result: ChannelResult, kind: Kind, channel: 'e-mail' | 'WhatsApp'): string {
+  const noun = kind === 'weekly' ? 'Resumo da semana' : 'Aviso';
+  if (result.sent > 0) {
+    return channel === 'WhatsApp'
+      ? `${noun} aceito para envio por WhatsApp (a entrega pela Meta é assíncrona; confira o telefone).`
+      : `${noun} enviado por e-mail. Confira a caixa de entrada (e o spam).`;
+  }
+  if (result.failed > 0) return channel === 'WhatsApp' ? 'O envio por WhatsApp falhou. Veja o log da API para o motivo.' : 'O servidor de e-mail recusou o envio. Veja o log da API para o motivo.';
+  if (result.skipped > 0) return kind === 'weekly' ? 'Nada a avisar na semana (sem vencimentos e sem contas vencidas): nenhuma mensagem foi enviada.' : 'Nada a avisar hoje (sem vencimentos e sem contas vencidas): nenhuma mensagem foi enviada.';
+  return '';
+}
+
 function sendMessage(result: SendResult, kind: Kind): string {
-  if (result.sent > 0) return kind === 'weekly' ? 'Resumo da semana enviado. Confira a caixa de entrada (e o spam).' : 'Aviso enviado. Confira a caixa de entrada (e o spam).';
-  if (result.failed > 0) return 'O servidor de e-mail recusou o envio. Veja o log da API para o motivo.';
-  if (result.skipped > 0) return kind === 'weekly' ? 'Nada a avisar na semana (sem vencimentos e sem contas vencidas): nenhum e-mail foi enviado.' : 'Nada a avisar hoje (sem vencimentos e sem contas vencidas): nenhum e-mail foi enviado.';
-  return 'Nenhum envio foi feito.';
+  const parts = [channelMessage(result, kind, 'e-mail'), result.whatsapp ? channelMessage(result.whatsapp, kind, 'WhatsApp') : ''].filter(Boolean);
+  return [...new Set(parts)].join(' ') || 'Nenhum envio foi feito.';
 }
 
 export function NotificationRecipientsPage(): ReactElement {
@@ -98,7 +109,7 @@ export function NotificationRecipientsPage(): ReactElement {
           <Breadcrumb items={[{ label: 'Configurações' }, { label: 'Avisos de vencimento' }]} />
           <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950">Avisos de vencimento</h1>
           <p className="mt-2 max-w-3xl text-slate-600">
-            Quem recebe, por e-mail, o aviso diário com os vencimentos do dia e o resumo das contas vencidas em aberto.
+            Quem recebe o aviso diário (por e-mail e, se ativado, por WhatsApp) com os vencimentos do dia e o resumo das contas vencidas em aberto.
             O aviso sai nos dias úteis, no início da manhã; na sexta inclui sábado e domingo.
             Quem marcar o resumo semanal recebe, na segunda-feira, um segundo e-mail com os vencimentos da semana por dia e por fornecedor.
           </p>
@@ -130,7 +141,7 @@ export function NotificationRecipientsPage(): ReactElement {
                     <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${recipient.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{recipient.isActive ? 'Ativo' : 'Inativo'}</span></td>
                     <td className="whitespace-nowrap px-3 py-3 text-right">
                       <button className="font-semibold text-blue-700 hover:underline" onClick={() => openEdit(recipient)}>Editar</button>
-                      {recipient.email ? <>
+                      {recipient.email || recipient.whatsappNumber ? <>
                         <button className="ml-4 font-semibold text-blue-700 hover:underline" disabled={loadPreview.isPending} onClick={() => { setNotice(undefined); loadPreview.mutate({ recipient, kind: 'daily' }); }}>Pré-visualizar</button>
                         <button className="ml-4 font-semibold text-teal-700 hover:underline" disabled={sendNow.isPending}
                           onClick={() => { if (window.confirm(`Enviar agora o aviso de hoje para ${recipient.fullName}?`)) { setNotice(undefined); sendNow.mutate({ recipient, kind: 'daily' }); } }}>Enviar agora</button>
@@ -166,7 +177,7 @@ export function NotificationRecipientsPage(): ReactElement {
                 <input aria-label="E-mail" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className={field} /></label>
               <label className="grid gap-1.5 text-sm font-semibold text-slate-700">WhatsApp (opcional)
                 <input aria-label="WhatsApp" inputMode="tel" placeholder="(11) 98888-7777" value={form.whatsappNumber} onChange={(event) => setForm({ ...form, whatsappNumber: event.target.value })} className={field} />
-                <span className="text-xs font-normal text-slate-500">Fica guardado para quando o aviso por WhatsApp for ativado; por enquanto o envio é só por e-mail.</span></label>
+                <span className="text-xs font-normal text-slate-500">Recebe o resumo curto (quantidade, total e vencidas) quando o canal de WhatsApp estiver ativado no servidor; o detalhe segue por e-mail. Use DDD e número; o código do país (55) é acrescentado.</span></label>
               <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Empresa
                 <select aria-label="Empresa" value={form.companyId} onChange={(event) => setForm({ ...form, companyId: event.target.value })} className={`${field} bg-white`}>
                   <option value="">Todas as empresas</option>
@@ -199,6 +210,15 @@ export function NotificationRecipientsPage(): ReactElement {
             </div>
             <p className="rounded-xl bg-slate-50 p-3 text-sm"><strong>Assunto:</strong> {preview.subject}</p>
             <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-slate-200 p-4 text-sm leading-relaxed text-slate-800">{preview.text}</pre>
+            {preview.whatsapp ? (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+                <p className="font-bold">WhatsApp · modelo <code>{preview.whatsapp.template}</code></p>
+                <ol className="mt-2 list-decimal pl-5">
+                  {preview.whatsapp.variables.map((value, index) => <li key={index}>{value}</li>)}
+                </ol>
+                <p className="mt-2 text-xs text-emerald-800">Estas são as variáveis {'{{1}}'}, {'{{2}}'}... do modelo aprovado na Meta.</p>
+              </div>
+            ) : null}
             <div className="mt-5 flex justify-end"><Button variant="secondary" onClick={() => setPreview(null)}>Fechar</Button></div>
           </div>
         </div>

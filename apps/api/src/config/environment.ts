@@ -62,6 +62,15 @@ const environmentSchema = z.object({
   NOTIFICATIONS_ENABLED: envBoolean,
   NOTIFICATIONS_DAILY_TIME: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('07:30'),
   NOTIFICATIONS_DAILY_WINDOW_HOURS: z.coerce.number().int().min(1).max(12).default(4),
+  // Canal WhatsApp dos avisos, via gateway whatsapp-saas (template aprovado na Meta). Desligado por padrao.
+  NOTIFICATIONS_WHATSAPP_ENABLED: envBoolean,
+  WHATSAPP_GATEWAY_URL: z.preprocess((value) => value === '' ? undefined : value, z.url().optional()),
+  WHATSAPP_GATEWAY_API_KEY: z.preprocess((value) => value === '' ? undefined : value, z.string().min(16).optional()),
+  WHATSAPP_GATEWAY_COMPANY_ID: z.preprocess((value) => value === '' ? undefined : value, z.coerce.number().int().positive().optional()),
+  WHATSAPP_TEMPLATE_DAILY: z.string().regex(/^[a-z0-9_]{1,200}$/).default('fincontrol_vencimentos_dia'),
+  WHATSAPP_TEMPLATE_WEEKLY: z.string().regex(/^[a-z0-9_]{1,200}$/).default('fincontrol_resumo_semana'),
+  WHATSAPP_TEMPLATE_LANG: z.string().regex(/^[a-z]{2}(_[A-Z]{2})?$/).default('pt_BR'),
+  WHATSAPP_GATEWAY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
   DFE_API_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
 }).superRefine((environment, context) => {
   if (environment.DFE_SYNC_ENABLED) {
@@ -71,6 +80,14 @@ const environmentSchema = z.object({
   }
   if (environment.NOTIFICATIONS_ENABLED && !environment.SMTP_ENABLED) {
     context.addIssue({ code: 'custom', path: ['SMTP_ENABLED'], message: 'Required when NOTIFICATIONS_ENABLED is true' });
+  }
+  if (environment.NOTIFICATIONS_WHATSAPP_ENABLED) {
+    if (!environment.NOTIFICATIONS_ENABLED) {
+      context.addIssue({ code: 'custom', path: ['NOTIFICATIONS_ENABLED'], message: 'Required when NOTIFICATIONS_WHATSAPP_ENABLED is true' });
+    }
+    for (const key of ['WHATSAPP_GATEWAY_URL', 'WHATSAPP_GATEWAY_API_KEY', 'WHATSAPP_GATEWAY_COMPANY_ID'] as const) {
+      if (!environment[key]) context.addIssue({ code: 'custom', path: [key], message: 'Required when NOTIFICATIONS_WHATSAPP_ENABLED is true' });
+    }
   }
   if (!environment.SMTP_ENABLED) return;
   if (!environment.SMTP_HOST) {

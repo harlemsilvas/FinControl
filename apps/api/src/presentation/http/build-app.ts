@@ -5,6 +5,7 @@ import type { Environment } from '../../config/environment.js';
 import { healthRoutes } from '../../domains/health/health-routes.js';
 import type { Database } from '../../infrastructure/database/database.js';
 import { createEmailSender } from '../../infrastructure/email/email-sender.js';
+import { createWhatsAppSender } from '../../infrastructure/whatsapp/whatsapp-gateway.js';
 import { AuthRepository } from '../../domains/auth/auth-repository.js';
 import { AuthService } from '../../domains/auth/auth-service.js';
 import { TokenService } from '../../domains/auth/token-service.js';
@@ -98,7 +99,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
   const payablesRepository = new PayablesRepository(options.database);
   registerDfeSync(app, options.database, payablesRepository, options.environment);
-  const notificationService = new NotificationService(options.database, createEmailSender(options.environment), app.log);
+  const notificationService = new NotificationService(options.database, createEmailSender(options.environment), app.log, createWhatsAppSender(options.environment), {
+    daily: options.environment.WHATSAPP_TEMPLATE_DAILY, weekly: options.environment.WHATSAPP_TEMPLATE_WEEKLY, language: options.environment.WHATSAPP_TEMPLATE_LANG,
+  });
   registerNotifications(app, notificationService, options.environment);
   void app.register(notificationRoutes, {
     prefix: '/api/v1', authRepository, tokenService,
